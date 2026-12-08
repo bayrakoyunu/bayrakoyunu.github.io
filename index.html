@@ -1413,7 +1413,7 @@
         </button>
         <button type="button" class="diff-card" data-diff="hard">
           <div class="diff-name">Zor</div>
-          <div class="diff-meta">140 bayrak<br />10 sn · İpucu kapalı</div>
+          <div class="diff-meta">140 bayrak<br />10 sn · %40'ta ipucu</div>
         </button>
       </div>
 
@@ -1787,7 +1787,7 @@
     const DIFFICULTY_CONFIG = {
       easy:   { label: "Kolay", maxTier: 1, poolSize: 50,  durationSec: 15, hintAtRemaining: 0.50 },
       medium: { label: "Orta",  maxTier: 2, poolSize: 95,  durationSec: 12, hintAtRemaining: 0.40 },
-      hard:   { label: "Zor",   maxTier: 3, poolSize: 140, durationSec: 10, hintAtRemaining: null }
+      hard:   { label: "Zor",   maxTier: 3, poolSize: 140, durationSec: 10, hintAtRemaining: 0.40 }
     };
 
     const LEGACY_STORAGE_KEY = "bayrak_oyunu_best_v1";
@@ -2928,16 +2928,16 @@
       }
 
       // Bottom CTA footer
-      ctx.fillStyle = "#f2f2ec";
-      ctx.font = `700 32px ${font}`;
+      ctx.fillStyle = "#d8d8ce";
+      ctx.font = `600 30px ${font}`;
       ctx.textAlign = "center";
-      ctx.fillText("Sen kaç bayrak bilirsin?", W / 2, 1178);
+      ctx.fillText("Sen kaç bayrak bilirsin?", W / 2, 1166);
 
       const hostLabel = (location.protocol === "https:" || location.protocol === "http:") && location.host
         ? location.host
         : "Bayrak Oyunu";
-      ctx.fillStyle = "#8cb89f";
-      ctx.font = `600 23px ${font}`;
+      ctx.fillStyle = "#9fd1b4";
+      ctx.font = `700 42px ${font}`;
       ctx.fillText(hostLabel, W / 2, 1226);
 
       state.shareDataUrl = canvas.toDataURL("image/png");
