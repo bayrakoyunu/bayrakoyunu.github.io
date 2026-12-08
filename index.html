@@ -3985,7 +3985,7 @@
     function loadProfile() {
       if (state.profile) return state.profile;
       try {
-        const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+        const raw = sessionStorage.getItem(PROFILE_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.id) {
@@ -4006,7 +4006,7 @@
     function saveProfile(prof) {
       state.profile = prof;
       try {
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(prof));
+        sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(prof));
       } catch {}
     }
 
@@ -4158,8 +4158,10 @@
         state.vs.isHost = true;
         subscribeToRoom(createdCode);
         showScreen("vs-lobby");
-      } catch {
-        $("vs-menu-error").textContent = "Oda kurulurken hata oluştu.";
+      } catch (err) {
+        $("vs-menu-error").textContent = (err && err.code === "PERMISSION_DENIED")
+          ? "Firebase yazma/okuma izni kapalı (Rules kontrol et)."
+          : "Oda kurulurken hata oluştu.";
       } finally {
         btn.disabled = false;
         btn.textContent = "+ Yeni Oda Kur";
@@ -4184,9 +4186,27 @@
       btn.disabled = true;
       btn.textContent = "Katılınıyor...";
 
+      const prof = loadProfile();
+      const ref = fbDb.ref(`rooms/${code}`);
+      const keepSync = () => {};
+      ref.on("value", keepSync);
+
       try {
-        const prof = loadProfile();
-        const ref = fbDb.ref(`rooms/${code}`);
+        const snap = await ref.once("value");
+        const existing = snap.val();
+        if (!existing) {
+          errEl.textContent = "Bu koda sahip bir oda bulunamadı.";
+          return;
+        }
+        if (existing.status !== "lobby") {
+          errEl.textContent = "Bu odadaki maç çoktan başlamış.";
+          return;
+        }
+        if (existing.hostId !== prof.id && existing.guestId && existing.guestId !== prof.id) {
+          errEl.textContent = "Bu oda şu an dolu (2/2).";
+          return;
+        }
+
         let rejectReason = null;
 
         const res = await ref.transaction((curr) => {
@@ -4225,9 +4245,12 @@
         state.vs.isHost = room && room.hostId === prof.id;
         subscribeToRoom(code);
         showScreen("vs-lobby");
-      } catch {
-        errEl.textContent = "Odaya bağlanırken hata oluştu.";
+      } catch (err) {
+        errEl.textContent = (err && err.code === "PERMISSION_DENIED")
+          ? "Firebase yazma/okuma izni kapalı (Rules kontrol et)."
+          : "Odaya bağlanırken hata oluştu.";
       } finally {
+        ref.off("value", keepSync);
         btn.disabled = false;
         btn.textContent = "Katıl";
       }
