@@ -2073,22 +2073,6 @@
 
     <!-- 1v1 MENU SCREEN -->
     <section id="vs-menu-screen" class="hidden">
-      <div class="profile-bar" style="margin-bottom: 18px;">
-        <div class="profile-pill">
-          <span class="profile-avatar" id="profile-avatar">🐧</span>
-          <input
-            id="profile-name-input"
-            class="profile-name-input"
-            type="text"
-            maxlength="18"
-            autocomplete="off"
-            spellcheck="false"
-            aria-label="Takma ad"
-          />
-          <button type="button" class="dice-btn" id="profile-dice-btn" title="Rastgele isim">🎲</button>
-        </div>
-      </div>
-
       <div class="hero-block">
         <h2 class="hero-title">
           Arkadaşınla
@@ -2599,19 +2583,6 @@
       appId: "1:773653154040:web:7934be36a2456bc20ad30d"
     };
     const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const NAME_ADJECTIVES = ["Yaramaz", "Hızlı", "Kurnaz", "Cesur", "Bilge", "Atik", "Neşeli", "Keskin", "Sakin", "Çevik"];
-    const AVATAR_ANIMALS = [
-      { emoji: "🐧", name: "Penguen" },
-      { emoji: "🦊", name: "Tilki" },
-      { emoji: "🦉", name: "Baykuş" },
-      { emoji: "🐼", name: "Panda" },
-      { emoji: "🦁", name: "Aslan" },
-      { emoji: "🦅", name: "Kartal" },
-      { emoji: "🐺", name: "Kurt" },
-      { emoji: "🐙", name: "Ahtapot" },
-      { emoji: "🐯", name: "Kaplan" },
-      { emoji: "🐬", name: "Yunus" }
-    ];
     const VS_MODE_INFO = {
       duel: {
         label: "İlk Bilen",
@@ -3114,7 +3085,6 @@
 
     $("open-vs-btn").addEventListener("click", () => {
       $("vs-menu-error").textContent = "";
-      renderProfileUI();
       showScreen("vs-menu");
     });
     $("vs-menu-back-btn").addEventListener("click", goToMenu);
@@ -3171,7 +3141,6 @@
       }
       guessInput.blur();
       updateStartBestBadge();
-      renderProfileUI();
       showScreen("start");
     }
 
@@ -3999,37 +3968,23 @@
         .replace(/"/g, "&quot;");
     }
 
-    function randomChoice(arr) {
-      return arr[cryptoRandInt(arr.length)];
-    }
-
-    function generateRandomProfileParts() {
-      const adj = randomChoice(NAME_ADJECTIVES);
-      const animal = randomChoice(AVATAR_ANIMALS);
-      return {
-        name: `${adj} ${animal.name}`,
-        avatar: animal.emoji
-      };
-    }
-
     function loadProfile() {
       if (state.profile) return state.profile;
       try {
         const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.id && parsed.name && parsed.avatar) {
-            state.profile = parsed;
+          if (parsed && parsed.id) {
+            state.profile = { id: parsed.id };
             return state.profile;
           }
         }
       } catch {}
-      const parts = generateRandomProfileParts();
       let hex = "";
       for (let i = 0; i < 8; i++) {
         hex += cryptoRandInt(16).toString(16);
       }
-      state.profile = { id: `p_${hex}`, name: parts.name, avatar: parts.avatar };
+      state.profile = { id: `p_${hex}` };
       saveProfile(state.profile);
       return state.profile;
     }
@@ -4040,52 +3995,6 @@
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(prof));
       } catch {}
     }
-
-    function syncProfileToActiveRoom() {
-      const prof = loadProfile();
-      if (state.vs.roomRef && state.vs.roomData && state.vs.roomData.players && state.vs.roomData.players[prof.id]) {
-        state.vs.roomRef.child("players").child(prof.id).update({
-          name: prof.name,
-          avatar: prof.avatar
-        }).catch(() => {});
-      }
-    }
-
-    function renderProfileUI() {
-      const prof = loadProfile();
-      $("profile-avatar").textContent = prof.avatar;
-      const nameInput = $("profile-name-input");
-      if (document.activeElement !== nameInput) {
-        nameInput.value = prof.name;
-      }
-    }
-
-    $("profile-name-input").addEventListener("input", (e) => {
-      const prof = loadProfile();
-      const cleaned = e.target.value.trim().slice(0, 18);
-      if (cleaned.length > 0) {
-        prof.name = cleaned;
-        saveProfile(prof);
-        syncProfileToActiveRoom();
-      }
-    });
-
-    $("profile-name-input").addEventListener("blur", (e) => {
-      const prof = loadProfile();
-      if (!e.target.value.trim()) {
-        e.target.value = prof.name;
-      }
-    });
-
-    $("profile-dice-btn").addEventListener("click", () => {
-      const prof = loadProfile();
-      const parts = generateRandomProfileParts();
-      prof.name = parts.name;
-      prof.avatar = parts.avatar;
-      saveProfile(prof);
-      renderProfileUI();
-      syncProfileToActiveRoom();
-    });
 
     function generateRoomCode() {
       let code = "";
@@ -4181,7 +4090,6 @@
 
       if (returnHome) {
         updateStartBestBadge();
-        renderProfileUI();
         showScreen("start");
       }
     }
@@ -4213,8 +4121,7 @@
               settings: { vsMode: "duel", difficulty: "easy", rounds: 10 },
               players: {
                 [prof.id]: {
-                  name: prof.name,
-                  avatar: prof.avatar,
+                  name: "Kurucu",
                   score: 0,
                   correctCount: 0,
                   totalTimeMs: 0,
@@ -4286,8 +4193,7 @@
             curr.guestId = prof.id;
           }
           curr.players[prof.id] = {
-            name: prof.name,
-            avatar: prof.avatar,
+            name: curr.hostId === prof.id ? "Kurucu" : "Oyuncu",
             score: 0,
             correctCount: 0,
             totalTimeMs: 0,
@@ -4321,7 +4227,6 @@
       setTimeout(() => $("vs-code-input").focus(), 40);
     });
     $("vs-join-back-btn").addEventListener("click", () => {
-      renderProfileUI();
       showScreen("vs-menu");
     });
     $("vs-join-submit-btn").addEventListener("click", () => {
@@ -4474,16 +4379,15 @@
 
       const statusEl = $("vs-lobby-status");
       statusEl.innerHTML = guestReady
-        ? `<span class="pulse-dot ready"></span><span>${escapeHtml(guestP.name)} katıldı!</span>`
-        : `<span class="pulse-dot"></span><span>Arkadaşın bekleniyor...</span>`;
+        ? `<span class="pulse-dot ready"></span><span>Oyuncu katıldı!</span>`
+        : `<span class="pulse-dot"></span><span>Oyuncu bekleniyor...</span>`;
 
       $("vs-slot-host").className = "player-slot joined";
       $("vs-slot-host").innerHTML = hostP
         ? `
-          <span class="player-slot-avatar">${hostP.avatar}</span>
           <div class="player-slot-info">
-            <div class="player-slot-name">${escapeHtml(hostP.name)}</div>
-            <div class="player-slot-role">Kurucu${room.hostId === prof.id ? " (Sen)" : ""}</div>
+            <div class="player-slot-name">Kurucu</div>
+            <div class="player-slot-role">${room.hostId === prof.id ? "Sen" : "Oda sahibi"}</div>
           </div>
         `
         : "";
@@ -4491,18 +4395,16 @@
       if (guestP && room.guestId) {
         $("vs-slot-guest").className = "player-slot joined";
         $("vs-slot-guest").innerHTML = `
-          <span class="player-slot-avatar">${guestP.avatar}</span>
           <div class="player-slot-info">
-            <div class="player-slot-name">${escapeHtml(guestP.name)}</div>
-            <div class="player-slot-role">${guestP.connected === false ? "Bağlantı koptu" : (room.guestId === prof.id ? "Rakip (Sen)" : "Hazır")}</div>
+            <div class="player-slot-name">Oyuncu</div>
+            <div class="player-slot-role">${guestP.connected === false ? "Bağlantı koptu" : (room.guestId === prof.id ? "Sen · Hazır" : "Hazır")}</div>
           </div>
         `;
       } else {
         $("vs-slot-guest").className = "player-slot empty";
         $("vs-slot-guest").innerHTML = `
-          <span class="player-slot-avatar">⏳</span>
           <div class="player-slot-info">
-            <div class="player-slot-name">Bekleniyor...</div>
+            <div class="player-slot-name">Oyuncu bekleniyor...</div>
             <div class="player-slot-role">Boş yer</div>
           </div>
         `;
@@ -4547,32 +4449,30 @@
     function renderVsScoreboard(room) {
       const prof = loadProfile();
       const players = room.players || {};
-      const myP = players[prof.id] || { name: prof.name, avatar: prof.avatar, score: 0 };
-      const oppId = room.hostId === prof.id ? room.guestId : room.hostId;
-      const oppP = oppId && players[oppId] ? players[oppId] : { name: "Rakip", avatar: "👤", score: 0 };
+      const hostP = players[room.hostId] || { score: 0 };
+      const guestP = room.guestId && players[room.guestId] ? players[room.guestId] : { score: 0 };
       const settings = room.settings || { vsMode: "duel" };
       const match = room.match || {};
       const answers = match.answers || {};
       const isKahoot = settings.vsMode === "kahoot";
+      const iAmHost = room.hostId === prof.id;
 
       const p1Card = $("vs-p1-card");
       const p2Card = $("vs-p2-card");
-      p1Card.className = `vs-p-card me${isKahoot && answers[prof.id] ? " answered" : ""}`;
-      p2Card.className = `vs-p-card${isKahoot && oppId && answers[oppId] ? " answered" : ""}`;
+      p1Card.className = `vs-p-card${iAmHost ? " me" : ""}${isKahoot && room.hostId && answers[room.hostId] ? " answered" : ""}`;
+      p2Card.className = `vs-p-card${!iAmHost ? " me" : ""}${isKahoot && room.guestId && answers[room.guestId] ? " answered" : ""}`;
 
       p1Card.innerHTML = `
         <div class="vs-p-left">
-          <span class="vs-p-avatar">${myP.avatar}</span>
-          <span class="vs-p-name">${escapeHtml(myP.name)}</span>
+          <span class="vs-p-name">Kurucu${iAmHost ? " (Sen)" : ""}</span>
         </div>
-        <span class="vs-p-score">${myP.score || 0}</span>
+        <span class="vs-p-score">${hostP.score || 0}</span>
       `;
       p2Card.innerHTML = `
         <div class="vs-p-left">
-          <span class="vs-p-avatar">${oppP.avatar}</span>
-          <span class="vs-p-name">${escapeHtml(oppP.name)}</span>
+          <span class="vs-p-name">Oyuncu${!iAmHost ? " (Sen)" : ""}</span>
         </div>
-        <span class="vs-p-score">${oppP.score || 0}</span>
+        <span class="vs-p-score">${guestP.score || 0}</span>
       `;
       $("vs-mode-pill").textContent = (VS_MODE_INFO[settings.vsMode] || VS_MODE_INFO.duel).label;
     }
@@ -4737,7 +4637,7 @@
           statusLine.className = "status-line miss";
           statusLine.textContent = "Süre doldu";
         } else {
-          const wName = players[winnerId] ? players[winnerId].name : "Rakip";
+          const wName = winnerId === room.hostId ? "Kurucu" : "Oyuncu";
           state.lockedInputValue = guessInput.value;
           stageCard.className = "stage-card state-missed";
           inputBox.className = "input-box locked-miss";
@@ -4749,7 +4649,7 @@
         const myAns = answers[prof.id];
         const oppId = room.hostId === prof.id ? room.guestId : room.hostId;
         const oppAns = oppId ? answers[oppId] : null;
-        const oppName = oppId && players[oppId] ? players[oppId].name : "Rakip";
+        const oppName = room.hostId === prof.id ? "Oyuncu" : "Kurucu";
 
         if (myAns && myAns.correct) {
           state.lockedInputValue = country.name;
@@ -4979,8 +4879,8 @@
       guessInput.blur();
       const prof = loadProfile();
       const players = room.players || {};
-      const hostP = players[room.hostId] || { name: "Kurucu", avatar: "🐧", score: 0, correctCount: 0, totalTimeMs: 0 };
-      const guestP = players[room.guestId] || { name: "Rakip", avatar: "🦊", score: 0, correctCount: 0, totalTimeMs: 0 };
+      const hostP = players[room.hostId] || { score: 0, correctCount: 0, totalTimeMs: 0 };
+      const guestP = players[room.guestId] || { score: 0, correctCount: 0, totalTimeMs: 0 };
       const settings = room.settings || { vsMode: "duel", rounds: 10 };
       const match = room.match || {};
       const deckCodes = Array.isArray(match.deck) ? match.deck : [];
@@ -4989,8 +4889,11 @@
 
       const myId = prof.id;
       const oppId = room.hostId === myId ? room.guestId : room.hostId;
-      const myP = myId === room.hostId ? hostP : guestP;
-      const oppP = oppId === room.hostId ? hostP : guestP;
+      const iAmHost = myId === room.hostId;
+      const myLabel = iAmHost ? "Kurucu (Sen)" : "Oyuncu (Sen)";
+      const oppLabel = iAmHost ? "Oyuncu" : "Kurucu";
+      const myP = iAmHost ? hostP : guestP;
+      const oppP = iAmHost ? guestP : hostP;
       const myScore = myP.score || 0;
       const oppScore = oppP.score || 0;
 
@@ -5000,10 +4903,10 @@
 
       if (myScore > oppScore) {
         $("vs-end-title").textContent = "Kazandın! 🏆";
-        $("vs-end-subtitle").textContent = `${escapeHtml(oppP.name)} karşısında ${myScore} - ${oppScore} üstünlük sağladın.`;
+        $("vs-end-subtitle").textContent = `${oppLabel} karşısında ${myScore} - ${oppScore} üstünlük sağladın.`;
       } else if (myScore < oppScore) {
         $("vs-end-title").textContent = "Kaybettin";
-        $("vs-end-subtitle").textContent = `${escapeHtml(oppP.name)} ${oppScore} - ${myScore} önde bitirdi.`;
+        $("vs-end-subtitle").textContent = `${oppLabel} ${oppScore} - ${myScore} önde bitirdi.`;
       } else {
         $("vs-end-title").textContent = "Berabere!";
         $("vs-end-subtitle").textContent = `İkiniz de ${myScore} puanla bitirdiniz.`;
@@ -5016,14 +4919,13 @@
       };
 
       const pList = [
-        { id: myId, p: myP, isWin: myScore >= oppScore && myScore > oppScore },
-        { id: oppId, p: oppP, isWin: oppScore > myScore }
+        { label: "Kurucu" + (iAmHost ? " (Sen)" : ""), p: hostP, isWin: (hostP.score || 0) > (guestP.score || 0) },
+        { label: "Oyuncu" + (!iAmHost ? " (Sen)" : ""), p: guestP, isWin: (guestP.score || 0) > (hostP.score || 0) }
       ];
       $("vs-end-scores").innerHTML = pList.map((entry) => `
         <div class="vs-end-card${entry.isWin ? " winner" : ""}">
           <div class="vs-end-head">
-            <span>${entry.p.avatar}</span>
-            <span class="vs-end-name">${escapeHtml(entry.p.name)}</span>
+            <span class="vs-end-name">${entry.label}</span>
           </div>
           <div class="vs-end-pts">${entry.p.score || 0}</div>
           <div class="vs-end-meta">${fmtMeta(entry.p)}</div>
@@ -5044,8 +4946,8 @@
               badgeClass = "ok";
               badgeTxt = `✓ Sen · ${formatSn(h.timeSec || 0.1)} sn`;
             } else if (h.winnerId && h.winnerId !== "__timeout__") {
-              const wName = players[h.winnerId] ? players[h.winnerId].name : "Rakip";
-              badgeTxt = `${escapeHtml(wName)} · ${formatSn(h.timeSec || 0.1)} sn`;
+              const wName = h.winnerId === room.hostId ? "Kurucu" : "Oyuncu";
+              badgeTxt = `${wName} · ${formatSn(h.timeSec || 0.1)} sn`;
             }
           } else {
             const myAns = h.answers && h.answers[myId];
@@ -5214,7 +5116,6 @@
 
     // Init
     loadProfile();
-    renderProfileUI();
     updateStartBestBadge();
     syncKeyboardViewport();
 
