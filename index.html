@@ -1189,9 +1189,9 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      height: 44px;
+      height: 46px;
       padding: 0 12px;
-      border-radius: 12px;
+      border-radius: 13px;
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 600;
@@ -1217,39 +1217,6 @@
     .share-action-btn.primary-share:hover {
       background-color: var(--btn-hover);
       border-color: #5b7c68;
-    }
-
-    .share-action-btn.wa {
-      background-color: #1a2b20;
-      border-color: #2e543a;
-      color: #9fe0b3;
-    }
-
-    .share-action-btn.wa:hover {
-      background-color: #213729;
-      border-color: #3f724f;
-    }
-
-    .share-action-btn.ig {
-      background-color: #251c22;
-      border-color: #47313f;
-      color: #e8bdd6;
-    }
-
-    .share-action-btn.ig:hover {
-      background-color: #2f222b;
-      border-color: #5e3f53;
-    }
-
-    .share-action-btn.x {
-      background-color: #18181a;
-      border-color: #35353a;
-      color: #f2f2ec;
-    }
-
-    .share-action-btn.x:hover {
-      background-color: #222226;
-      border-color: #4c4c54;
     }
 
     .share-action-btn.copied {
@@ -1634,32 +1601,22 @@
       </div>
 
       <div class="share-grid">
-        <button type="button" class="share-action-btn primary-share wa" id="share-wa-btn">
+        <button type="button" class="share-action-btn primary-share" id="share-image-btn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
           </svg>
-          <span>WhatsApp ile Paylaş</span>
+          <span>Görseli Paylaş (WP / IG / X)</span>
         </button>
-        <button type="button" class="share-action-btn ig" id="share-native-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-          </svg>
-          <span>Instagram</span>
-        </button>
-        <button type="button" class="share-action-btn x" id="share-x-btn">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-          </svg>
-          <span>X (Twitter)</span>
-        </button>
-        <button type="button" class="share-action-btn" id="share-copy-btn">
+        <button type="button" class="share-action-btn" id="share-copy-img-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
           </svg>
-          <span>Metni Kopyala</span>
+          <span>Görseli Kopyala</span>
         </button>
         <button type="button" class="share-action-btn" id="share-download-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2054,9 +2011,10 @@
       const now = Date.now();
 
       const isNewRecord =
-        !prev ||
-        score > prev.score ||
-        (score === prev.score && avgTime !== null && (prev.avgTime === null || avgTime < prev.avgTime));
+        score > 0 &&
+        (!prev ||
+          score > prev.score ||
+          (score === prev.score && avgTime !== null && (prev.avgTime === null || avgTime < prev.avgTime)));
 
       if (isNewRecord) {
         stats.bestByMode[key] = { score, total, pct, avgTime, date: now };
@@ -2695,33 +2653,22 @@
     }
 
     // =========================================================================
-    // SCORE SHARE CARD & SOCIAL SHARING
+    // SCORE SHARE CARD & IMAGE-ONLY SHARING
     // =========================================================================
-    function buildShareText(summary) {
-      let grid = "";
-      if (summary.total <= 20) {
-        const squares = summary.results.map((r) => (r && r.status === "correct" ? "🟩" : "🟥"));
-        const lines = [];
-        for (let i = 0; i < squares.length; i += 10) {
-          lines.push(squares.slice(i, i + 10).join(""));
+    function dataUrlToBlob(dataUrl) {
+      try {
+        const parts = dataUrl.split(",");
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : "image/png";
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          arr[i] = bin.charCodeAt(i);
         }
-        grid = lines.join("\n");
-      } else {
-        const filled = summary.total > 0 ? Math.round((summary.score / summary.total) * 10) : 0;
-        grid = "🟩".repeat(filled) + "🟥".repeat(Math.max(0, 10 - filled));
+        return new Blob([arr], { type: mime });
+      } catch {
+        return null;
       }
-
-      const avgPart = summary.avgTime !== null ? ` · ⚡ ${formatSn(summary.avgTime)} sn` : "";
-      const recPart = summary.isNewRecord ? " ★" : "";
-      const hasHttp = location.protocol === "https:" || location.protocol === "http:";
-      const urlPart = hasHttp ? `\n${location.origin}${location.pathname}` : "";
-
-      return [
-        `🇹🇷 Bayrak Oyunu — ${summary.modeLabel}${recPart}`,
-        `🏆 ${summary.score}/${summary.total} (%${summary.pct})${avgPart}`,
-        grid,
-        `Sen kaç yaparsın?${urlPart}`
-      ].join("\n");
     }
 
     function drawRoundRect(ctx, x, y, w, h, r) {
@@ -2994,7 +2941,7 @@
       ctx.fillText(hostLabel, W / 2, 1226);
 
       state.shareDataUrl = canvas.toDataURL("image/png");
-      state.shareBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      state.shareBlob = (await new Promise((resolve) => canvas.toBlob(resolve, "image/png"))) || dataUrlToBlob(state.shareDataUrl);
       $("share-preview-img").src = state.shareDataUrl;
     }
 
@@ -3048,85 +2995,64 @@
       }
     });
 
-    $("share-native-btn").addEventListener("click", async () => {
+    async function copyShareImageToClipboard() {
+      if (!state.shareBlob && state.lastSummary) {
+        await renderShareCard(state.lastSummary);
+      }
+      if (!state.shareBlob) return false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem === "function") {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": state.shareBlob })]);
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
+    $("share-image-btn").addEventListener("click", async () => {
       if (!state.lastSummary) return;
       if (!state.shareBlob) {
         await renderShareCard(state.lastSummary);
       }
-      const shareText = buildShareText(state.lastSummary);
       try {
         if (state.shareBlob && typeof File === "function") {
           const file = new File([state.shareBlob], "bayrak-oyunu-skor.png", { type: "image/png" });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              files: [file],
-              title: "Bayrak Oyunu Skorum",
-              text: shareText
-            });
+            await navigator.share({ files: [file] });
             return;
           }
-        }
-        if (navigator.share) {
-          await navigator.share({
-            title: "Bayrak Oyunu Skorum",
-            text: shareText
-          });
-          return;
         }
       } catch (err) {
         if (err && err.name === "AbortError") return;
       }
-      downloadShareImage();
-      showShareToast("Görsel indirildi — Instagram / Story'de paylaşabilirsin.");
-    });
-
-    $("share-wa-btn").addEventListener("click", () => {
-      if (!state.lastSummary) return;
-      const text = encodeURIComponent(buildShareText(state.lastSummary));
-      window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
-    });
-
-    $("share-x-btn").addEventListener("click", () => {
-      if (!state.lastSummary) return;
-      const text = encodeURIComponent(buildShareText(state.lastSummary));
-      window.open(`https://twitter.com/intent/tweet?text=${text}`, "_blank", "noopener,noreferrer");
-    });
-
-    $("share-copy-btn").addEventListener("click", async () => {
-      if (!state.lastSummary) return;
-      const text = buildShareText(state.lastSummary);
-      let copied = false;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-          copied = true;
-        }
-      } catch {}
-      if (!copied) {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          copied = document.execCommand("copy");
-        } catch {}
-        document.body.removeChild(ta);
-      }
+      const copied = await copyShareImageToClipboard();
       if (copied) {
-        const btn = $("share-copy-btn");
+        showShareToast("Görsel kopyalandı — WhatsApp / X'e direkt yapıştır (Ctrl+V).");
+      } else {
+        downloadShareImage();
+        showShareToast("Görsel indirildi — WP / IG / X'te paylaşabilirsin.");
+      }
+    });
+
+    $("share-copy-img-btn").addEventListener("click", async () => {
+      if (!state.lastSummary) return;
+      if (!state.shareBlob) {
+        await renderShareCard(state.lastSummary);
+      }
+      const ok = await copyShareImageToClipboard();
+      if (ok) {
+        const btn = $("share-copy-img-btn");
         const span = btn.querySelector("span");
         btn.classList.add("copied");
         if (span) span.textContent = "✓ Kopyalandı";
-        showShareToast("Skor metni panoya kopyalandı.");
+        showShareToast("Görsel panoya kopyalandı — direkt yapıştırabilirsin.");
         setTimeout(() => {
           btn.classList.remove("copied");
-          if (span) span.textContent = "Metni Kopyala";
+          if (span) span.textContent = "Görseli Kopyala";
         }, 2000);
       } else {
-        showShareToast("Kopyalama başarısız oldu.");
+        downloadShareImage();
+        showShareToast("Tarayıcı görsel kopyalamayı desteklemiyor — PNG indirildi.");
       }
     });
 
@@ -3136,7 +3062,7 @@
         await renderShareCard(state.lastSummary);
       }
       downloadShareImage();
-      showShareToast("Skor kartı PNG olarak indirildi.");
+      showShareToast("Skor görseli PNG olarak indirildi.");
     });
 
     // =========================================================================
