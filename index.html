@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Bayrak Oyunu</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='4' width='30' height='24' rx='4' fill='%23E30A17'/%3E%3Ccircle cx='13' cy='16' r='6.5' fill='%23ffffff'/%3E%3Ccircle cx='14.7' cy='16' r='5.2' fill='%23E30A17'/%3E%3Cpolygon fill='%23ffffff' points='18.3,16 20.49,15.27 20.51,12.96 21.89,14.81 24.09,14.12 22.75,16 24.09,17.88 21.89,17.19 20.51,19.04 20.49,16.73'/%3E%3C/svg%3E" />
   <meta name="theme-color" content="#121210" />
@@ -62,7 +62,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 16px;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
       -webkit-font-smoothing: antialiased;
     }
 
@@ -1247,10 +1247,10 @@
 
     @media (max-width: 520px) {
       body {
-        padding: 10px;
+        padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
       }
       .game-card {
-        margin: 0;
+        margin: auto 0;
         padding: 18px;
         border-radius: 22px;
       }
@@ -1284,11 +1284,11 @@
 
     /* Compact gameplay layout when mobile virtual keyboard is open */
     body.kbd-open {
-      padding: 8px;
+      padding: max(10px, env(safe-area-inset-top)) 10px 10px;
     }
     body.kbd-open .game-card {
-      margin: 0;
-      padding: 12px 14px;
+      margin: auto 0;
+      padding: 14px 16px;
     }
     body.kbd-open .game-header {
       margin-bottom: 10px;
@@ -1298,11 +1298,11 @@
       margin-bottom: 10px;
     }
     body.kbd-open .flag-wrap {
-      height: 118px;
+      height: 134px;
       margin-bottom: 10px;
     }
     body.kbd-open .flag-img {
-      max-height: 118px;
+      max-height: 134px;
     }
     body.kbd-open .stage-info {
       min-height: 36px;
@@ -1324,11 +1324,11 @@
 
     @media (max-height: 620px) {
       body {
-        padding: 8px;
+        padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
       }
       .game-card {
-        margin: 0;
-        padding: 12px 14px;
+        margin: auto 0;
+        padding: 14px 16px;
       }
       .game-header {
         margin-bottom: 10px;
