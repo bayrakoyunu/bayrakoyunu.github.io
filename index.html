@@ -1853,6 +1853,123 @@
       color: var(--text-muted);
     }
 
+    /* 1v1 Room Chat */
+    .vs-chat-box {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vs-chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .vs-chat-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+
+    .vs-chat-list {
+      height: 132px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: #35352f transparent;
+    }
+
+    .vs-chat-empty {
+      margin: auto;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .vs-chat-msg {
+      max-width: 85%;
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .vs-chat-msg.other {
+      align-self: flex-start;
+      background-color: #1f1f1c;
+      border: 1px solid #2e2e29;
+      color: var(--text-main);
+    }
+
+    .vs-chat-msg.me {
+      align-self: flex-end;
+      background-color: #1e2b23;
+      border: 1px solid #354f3f;
+      color: #eef7f1;
+    }
+
+    .vs-chat-sender {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--sage-bright);
+      margin-bottom: 2px;
+    }
+
+    .vs-chat-msg.other .vs-chat-sender {
+      color: var(--text-muted);
+    }
+
+    .vs-chat-form {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .vs-chat-input {
+      flex: 1;
+      min-width: 0;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-stage);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .vs-chat-input:focus {
+      border-color: var(--sage-bright);
+    }
+
+    .vs-chat-send {
+      background-color: #24332a;
+      border: 1px solid #3c5947;
+      color: #e8f5ec;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease;
+    }
+
+    .vs-chat-send:hover {
+      background-color: #2c3e33;
+    }
+
     .start-actions {
       display: flex;
       flex-direction: column;
@@ -2203,6 +2320,18 @@
       <button type="button" class="primary-btn" id="vs-start-match-btn" disabled>Oyuncu Bekleniyor...</button>
       <button type="button" class="primary-btn hidden" id="vs-guest-ready-btn">Hazırım</button>
       <div class="guest-wait-bar hidden" id="vs-guest-wait-bar">Kurucunun hazır vermesi bekleniyor...</div>
+      <div class="vs-chat-box" id="vs-lobby-chat" style="margin-top: 12px;">
+        <div class="vs-chat-header">
+          <span class="vs-chat-title">Oda Sohbeti</span>
+        </div>
+        <div class="vs-chat-list" id="vs-lobby-chat-list">
+          <div class="vs-chat-empty">Henüz mesaj yok...</div>
+        </div>
+        <form class="vs-chat-form" id="vs-lobby-chat-form">
+          <input type="text" class="vs-chat-input" id="vs-lobby-chat-input" maxlength="180" autocomplete="off" placeholder="Mesaj yaz..." />
+          <button type="submit" class="vs-chat-send">Gönder</button>
+        </form>
+      </div>
     </section>
 
     <!-- GAME SCREEN -->
@@ -2333,6 +2462,19 @@
       <div class="vs-end-scores" id="vs-end-scores"></div>
 
       <div class="history-list" id="vs-history-list"></div>
+
+      <div class="vs-chat-box" id="vs-end-chat" style="margin-bottom: 12px;">
+        <div class="vs-chat-header">
+          <span class="vs-chat-title">Oda Sohbeti</span>
+        </div>
+        <div class="vs-chat-list" id="vs-end-chat-list">
+          <div class="vs-chat-empty">Henüz mesaj yok...</div>
+        </div>
+        <form class="vs-chat-form" id="vs-end-chat-form">
+          <input type="text" class="vs-chat-input" id="vs-end-chat-input" maxlength="180" autocomplete="off" placeholder="Mesaj yaz..." />
+          <button type="submit" class="vs-chat-send">Gönder</button>
+        </form>
+      </div>
 
       <div class="end-actions">
         <button type="button" class="primary-btn" id="vs-rematch-btn">Lobiye Dön (Rövanş)</button>
@@ -2740,7 +2882,9 @@
         hostRoundTimer: null,
         hostAdvanceTimer: null,
         resolvingTimeoutKey: null,
-        copyTimer: null
+        copyTimer: null,
+        lastChatSig: null,
+        lastChatMs: 0
       }
     };
 
@@ -4060,6 +4204,8 @@
       state.vs.renderedRoundKey = null;
       state.vs.myAnsweredRound = null;
       state.vs.resolvingTimeoutKey = null;
+      state.vs.lastChatSig = null;
+      state.vs.lastChatMs = 0;
 
       try {
         state.vs.roomRef.child("players").child(prof.id).onDisconnect().update({ connected: false, ready: false });
@@ -4099,6 +4245,12 @@
       state.vs.renderedRoundKey = null;
       state.vs.myAnsweredRound = null;
       state.vs.resolvingTimeoutKey = null;
+      state.vs.lastChatSig = null;
+      state.vs.lastChatMs = 0;
+      $("vs-lobby-chat-input").value = "";
+      $("vs-end-chat-input").value = "";
+      $("vs-lobby-chat-list").innerHTML = `<div class="vs-chat-empty">Henüz mesaj yok...</div>`;
+      $("vs-end-chat-list").innerHTML = `<div class="vs-chat-empty">Henüz mesaj yok...</div>`;
       vsScoreboard.classList.add("hidden");
     }
 
@@ -4616,6 +4768,73 @@
       rematchBtn.textContent = "Lobiye Dön (Rövanş)";
     }
 
+    function sendVsChatMessage(inputEl) {
+      if (!state.vs.roomRef || !state.vs.roomData || !inputEl) return;
+      const text = String(inputEl.value || "").trim().slice(0, 180);
+      if (!text) return;
+      const now = Date.now();
+      if (now - state.vs.lastChatMs < 350) return;
+      state.vs.lastChatMs = now;
+
+      const prof = loadProfile();
+      inputEl.value = "";
+      state.vs.roomRef.child("chat").push({
+        senderId: prof.id,
+        senderName: state.vs.isHost ? "Kurucu" : "Oyuncu",
+        text,
+        ts: firebase.database.ServerValue.TIMESTAMP
+      }).catch(() => {});
+    }
+
+    $("vs-lobby-chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendVsChatMessage($("vs-lobby-chat-input"));
+    });
+
+    $("vs-end-chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendVsChatMessage($("vs-end-chat-input"));
+    });
+
+    function renderVsChat(room, forceScroll = false) {
+      const lobbyList = $("vs-lobby-chat-list");
+      const endList = $("vs-end-chat-list");
+      const chatObj = (room && room.chat) || {};
+      const entries = Object.keys(chatObj)
+        .map((key) => ({ key, ...(chatObj[key] || {}) }))
+        .filter((m) => m.text)
+        .sort((a, b) => {
+          const diff = (a.ts || 0) - (b.ts || 0);
+          return diff !== 0 ? diff : a.key.localeCompare(b.key);
+        })
+        .slice(-50);
+
+      const sig = entries.length ? `${entries.length}_${entries[entries.length - 1].key}` : "empty";
+      if (sig !== state.vs.lastChatSig) {
+        state.vs.lastChatSig = sig;
+        const prof = loadProfile();
+        const html = entries.length
+          ? entries.map((msg) => {
+            const isMe = msg.senderId === prof.id;
+            const label = isMe ? "Sen" : (msg.senderId === room.hostId ? "Kurucu" : "Oyuncu");
+            return `
+              <div class="vs-chat-msg ${isMe ? "me" : "other"}">
+                <div class="vs-chat-sender">${escapeHtml(label)}</div>
+                <div>${escapeHtml(msg.text)}</div>
+              </div>
+            `;
+          }).join("")
+          : `<div class="vs-chat-empty">Henüz mesaj yok...</div>`;
+        lobbyList.innerHTML = html;
+        endList.innerHTML = html;
+        lobbyList.scrollTop = lobbyList.scrollHeight;
+        endList.scrollTop = endList.scrollHeight;
+      } else if (forceScroll) {
+        lobbyList.scrollTop = lobbyList.scrollHeight;
+        endList.scrollTop = endList.scrollHeight;
+      }
+    }
+
     function renderVsScoreboard(room) {
       const prof = loadProfile();
       const players = room.players || {};
@@ -4691,9 +4910,11 @@
         state.vs.myAnsweredRound = null;
         vsScoreboard.classList.add("hidden");
         renderVsLobby(room);
-        if (state.screen !== "vs-lobby") {
+        const entering = state.screen !== "vs-lobby";
+        if (entering) {
           showScreen("vs-lobby");
         }
+        renderVsChat(room, entering);
         if (state.vs.isHost && !state.vs.startingMatch) {
           const hostP = room.players && room.hostId ? room.players[room.hostId] : null;
           const guestP = room.players && room.guestId ? room.players[room.guestId] : null;
@@ -4806,9 +5027,11 @@
         state.mode = "vs";
         vsScoreboard.classList.add("hidden");
         renderVsEndScreen(room);
-        if (state.screen !== "vs-end") {
+        const entering = state.screen !== "vs-end";
+        if (entering) {
           showScreen("vs-end");
         }
+        renderVsChat(room, entering);
       }
     }
 
@@ -5248,6 +5471,9 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains("vs-chat-input")) {
+        return;
+      }
       if (state.shareOpen) {
         if (e.key === "Escape") {
           e.preventDefault();
