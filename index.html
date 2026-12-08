@@ -2737,6 +2737,7 @@
         startingMatch: false,
         renderedRoundKey: null,
         myAnsweredRound: null,
+        hostRoundTimer: null,
         hostAdvanceTimer: null,
         resolvingTimeoutKey: null,
         copyTimer: null
@@ -4031,7 +4032,15 @@
       return code;
     }
 
+    function clearVsRoundTimer() {
+      if (state.vs.hostRoundTimer !== null) {
+        clearTimeout(state.vs.hostRoundTimer);
+        state.vs.hostRoundTimer = null;
+      }
+    }
+
     function clearVsHostTimer() {
+      clearVsRoundTimer();
       if (state.vs.hostAdvanceTimer !== null) {
         clearTimeout(state.vs.hostAdvanceTimer);
         state.vs.hostAdvanceTimer = null;
@@ -4738,6 +4747,27 @@
           timerFill.style.backgroundColor = "var(--sage)";
           state.rafId = requestAnimationFrame(tickTimer);
           focusGuessInput();
+
+          if (state.vs.isHost) {
+            const diffKey = (room.settings && room.settings.difficulty) || "easy";
+            const cfg = DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.easy;
+            const totalMs = cfg.durationSec * 1000;
+            const elapsedMs = Math.max(0, getServerNow() - (match.roundStartedAt || getServerNow()));
+            const remainingMs = Math.max(0, totalMs - elapsedMs) + 250;
+            state.vs.hostRoundTimer = setTimeout(() => {
+              state.vs.hostRoundTimer = null;
+              const latest = state.vs.roomData;
+              if (
+                latest &&
+                latest.status === "playing" &&
+                latest.match &&
+                (latest.match.roundIdx || 0) === roundIdx &&
+                latest.match.roundState === "playing"
+              ) {
+                handleVsRoundTimeout();
+              }
+            }, remainingMs);
+          }
         }
 
         // 2) Kahoot host check: resolve round if both answered
@@ -4758,6 +4788,7 @@
 
         // 3) Round resolved UI + host advance scheduling
         if (match.roundState === "resolved") {
+          clearVsRoundTimer();
           applyVsResolvedUI(room, country, roundIdx);
           if (state.vs.isHost && !state.vs.hostAdvanceTimer) {
             state.vs.hostAdvanceTimer = setTimeout(() => {
@@ -4931,7 +4962,7 @@
       }
     }
 
-    async function submitVsKahootMiss() {
+    async function submitVsKahootMiss(skipped = true) {
       const room = state.vs.roomData;
       const ref = state.vs.roomRef;
       if (!room || !ref || !room.match || state.roundState !== "playing") return;
@@ -4949,12 +4980,15 @@
       state.lockedInputValue = guessInput.value;
       stageCard.className = "stage-card state-missed";
       inputBox.className = "input-box locked-miss";
+      if (!skipped) {
+        timerFill.style.width = "0%";
+      }
       stageInfo.innerHTML = `
         <div class="reveal-title"><span>${country.name}</span></div>
         <div class="reveal-sub">Başkent: ${country.capital} · ${country.continent}</div>
       `;
       statusLine.className = "status-line miss";
-      statusLine.textContent = "Pas geçildi · Rakip bekleniyor...";
+      statusLine.textContent = skipped ? "Pas geçildi · Rakip bekleniyor..." : "Süre doldu (0 puan) · Rakip bekleniyor...";
 
       await ref.child(`match/answers/${prof.id}`).set({
         correct: false,
@@ -4966,20 +5000,25 @@
     function hostResolveKahootRound(room, roundIdx) {
       const ref = state.vs.roomRef;
       if (!ref || !room || !room.match) return;
+      clearVsRoundTimer();
       const key = `kahoot_${roundIdx}`;
       if (state.vs.resolvingTimeoutKey === key) return;
       state.vs.resolvingTimeoutKey = key;
 
       const country = state.deck[roundIdx];
-      const answers = room.match.answers || {};
-      const hAns = room.hostId && answers[room.hostId] ? answers[room.hostId] : { correct: false, points: 0, timeSec: null };
-      const gAns = room.guestId && answers[room.guestId] ? answers[room.guestId] : { correct: false, points: 0, timeSec: null };
-      const histAnswers = {};
-      if (room.hostId) histAnswers[room.hostId] = hAns;
-      if (room.guestId) histAnswers[room.guestId] = gAns;
 
       ref.child("match").transaction((m) => {
         if (!m || m.roundIdx !== roundIdx || m.roundState !== "playing") return;
+        if (!m.answers) m.answers = {};
+        if (room.hostId && !m.answers[room.hostId]) {
+          m.answers[room.hostId] = { correct: false, points: 0, timeSec: null };
+        }
+        if (room.guestId && !m.answers[room.guestId]) {
+          m.answers[room.guestId] = { correct: false, points: 0, timeSec: null };
+        }
+        const histAnswers = {};
+        if (room.hostId) histAnswers[room.hostId] = m.answers[room.hostId];
+        if (room.guestId) histAnswers[room.guestId] = m.answers[room.guestId];
         m.roundState = "resolved";
         if (!m.history) m.history = {};
         m.history[roundIdx] = {
@@ -4987,6 +5026,10 @@
           answers: histAnswers
         };
         return m;
+      }).catch(() => {
+        if (state.vs.resolvingTimeoutKey === key) {
+          state.vs.resolvingTimeoutKey = null;
+        }
       });
     }
 
@@ -5021,9 +5064,13 @@
           hostResolveKahootRound(room, roundIdx);
         }
       } else {
-        state.roundState = "resolved";
-        clearTimers();
-        timerFill.style.width = "0%";
+        if (settings.vsMode === "kahoot") {
+          submitVsKahootMiss(false);
+        } else {
+          state.roundState = "resolved";
+          clearTimers();
+          timerFill.style.width = "0%";
+        }
       }
     }
 
