@@ -1486,39 +1486,50 @@
     }
 
     /* Lobby */
+    #vs-lobby-screen .start-header {
+      margin-bottom: 10px;
+    }
+
+    #vs-lobby-screen .primary-btn,
+    #vs-lobby-screen .guest-wait-bar {
+      padding: 11px 14px;
+      font-size: 14px;
+    }
+
     .lobby-code-card {
       background-color: var(--bg-stage);
       border: 1px solid var(--border-stage);
-      border-radius: 20px;
-      padding: 18px 16px 14px;
+      border-radius: 14px;
+      padding: 9px 12px;
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 8px;
     }
 
-    .lobby-code-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      color: var(--text-dim);
-      margin-bottom: 10px;
+    .lobby-code-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
     }
 
     .lobby-code-pill {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 22px;
+      gap: 7px;
+      padding: 5px 12px;
       background-color: var(--bg-card);
       border: 1px solid var(--border-pill);
-      border-radius: 16px;
+      border-radius: 10px;
       color: var(--text-pill);
       font-family: inherit;
-      font-size: 28px;
+      font-size: 17px;
       font-weight: 700;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.14em;
       cursor: pointer;
       transition: all 0.15s ease;
-      margin-bottom: 10px;
+      margin-bottom: 0;
     }
 
     .lobby-code-pill:hover {
@@ -1527,12 +1538,8 @@
     }
 
     .copy-ico {
-      font-size: 16px;
+      font-size: 13px;
       letter-spacing: 0;
-    }
-
-    .copy-link-row {
-      margin-bottom: 10px;
     }
 
     .copy-link-pill {
@@ -1540,9 +1547,9 @@
       border: 1px solid #2f332e;
       color: var(--text-muted);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 12px;
+      padding: 5px 10px;
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -1556,8 +1563,8 @@
     .lobby-status-line {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 13px;
+      gap: 6px;
+      font-size: 12px;
       color: var(--text-muted);
       font-weight: 500;
     }
@@ -1583,18 +1590,18 @@
     .lobby-players {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 8px;
     }
 
     .player-slot {
       background-color: var(--bg-stage);
       border: 1px solid var(--border-stage);
-      border-radius: 14px;
-      padding: 10px 12px;
+      border-radius: 12px;
+      padding: 6px 10px;
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       min-width: 0;
     }
 
@@ -1619,7 +1626,7 @@
     }
 
     .player-slot-name {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-main);
       white-space: nowrap;
@@ -1628,7 +1635,7 @@
     }
 
     .player-slot-role {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--sage-bright);
     }
 
@@ -1643,12 +1650,12 @@
     .lobby-rules {
       background-color: var(--bg-stage);
       border: 1px solid var(--border-stage);
-      border-radius: 16px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
+      border-radius: 14px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
     }
 
     .rule-row {
@@ -1678,10 +1685,10 @@
       border: 1px solid var(--border-stage);
       color: var(--text-muted);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 10px;
+      padding: 4px 9px;
+      border-radius: 8px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
@@ -1703,11 +1710,11 @@
     }
 
     .rule-desc {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--text-dim);
       line-height: 1.4;
       border-top: 1px solid #23231e;
-      padding-top: 8px;
+      padding-top: 6px;
     }
 
     .primary-btn:disabled {
@@ -1857,11 +1864,11 @@
     .vs-chat-box {
       background-color: var(--bg-stage);
       border: 1px solid var(--border-stage);
-      border-radius: 16px;
-      padding: 10px 12px;
+      border-radius: 14px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .vs-chat-header {
@@ -1879,11 +1886,11 @@
     }
 
     .vs-chat-list {
-      height: 132px;
+      height: 165px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 3px;
       padding-right: 4px;
       scrollbar-width: thin;
       scrollbar-color: #35352f transparent;
@@ -1897,11 +1904,15 @@
 
     .vs-chat-msg {
       max-width: 85%;
-      padding: 6px 10px;
-      border-radius: 12px;
-      font-size: 13px;
-      line-height: 1.35;
+      padding: 4px 9px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.28;
       word-break: break-word;
+    }
+
+    .vs-chat-msg:first-child {
+      margin-top: auto;
     }
 
     .vs-chat-msg.other {
@@ -1918,17 +1929,6 @@
       color: #eef7f1;
     }
 
-    .vs-chat-sender {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--sage-bright);
-      margin-bottom: 2px;
-    }
-
-    .vs-chat-msg.other .vs-chat-sender {
-      color: var(--text-muted);
-    }
-
     .vs-chat-form {
       display: flex;
       gap: 6px;
@@ -1941,10 +1941,10 @@
       background-color: var(--bg-card);
       border: 1px solid var(--border-stage);
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 7px 10px;
       color: var(--text-main);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       outline: none;
     }
 
@@ -1957,9 +1957,9 @@
       border: 1px solid #3c5947;
       color: #e8f5ec;
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 8px 12px;
+      padding: 7px 11px;
       border-radius: 10px;
       cursor: pointer;
       flex-shrink: 0;
@@ -2271,12 +2271,11 @@
       </div>
 
       <div class="lobby-code-card">
-        <div class="lobby-code-label">ODA KODUN</div>
-        <button type="button" class="lobby-code-pill" id="vs-copy-code-btn" title="Kodu Kopyala">
-          <span id="vs-room-code">-----</span>
-          <span class="copy-ico">📋</span>
-        </button>
-        <div class="copy-link-row">
+        <div class="lobby-code-top">
+          <button type="button" class="lobby-code-pill" id="vs-copy-code-btn" title="Kodu Kopyala">
+            <span id="vs-room-code">-----</span>
+            <span class="copy-ico">📋</span>
+          </button>
           <button type="button" class="copy-link-pill" id="vs-copy-link-btn">Davet Linkini Kopyala</button>
         </div>
         <div class="lobby-status-line" id="vs-lobby-status">
@@ -2320,7 +2319,7 @@
       <button type="button" class="primary-btn" id="vs-start-match-btn" disabled>Oyuncu Bekleniyor...</button>
       <button type="button" class="primary-btn hidden" id="vs-guest-ready-btn">Hazırım</button>
       <div class="guest-wait-bar hidden" id="vs-guest-wait-bar">Kurucunun hazır vermesi bekleniyor...</div>
-      <div class="vs-chat-box" id="vs-lobby-chat" style="margin-top: 12px;">
+      <div class="vs-chat-box" id="vs-lobby-chat" style="margin-top: 8px;">
         <div class="vs-chat-header">
           <span class="vs-chat-title">Oda Sohbeti</span>
         </div>
@@ -4853,13 +4852,7 @@
         const html = entries.length
           ? entries.map((msg) => {
             const isMe = msg.senderId === prof.id;
-            const label = isMe ? "Sen" : (msg.senderId === room.hostId ? "Kurucu" : "Oyuncu");
-            return `
-              <div class="vs-chat-msg ${isMe ? "me" : "other"}">
-                <div class="vs-chat-sender">${escapeHtml(label)}</div>
-                <div>${escapeHtml(msg.text)}</div>
-              </div>
-            `;
+            return `<div class="vs-chat-msg ${isMe ? "me" : "other"}">${escapeHtml(msg.text)}</div>`;
           }).join("")
           : `<div class="vs-chat-empty">Henüz mesaj yok...</div>`;
         lobbyList.innerHTML = html;
