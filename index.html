@@ -2884,7 +2884,9 @@
         resolvingTimeoutKey: null,
         copyTimer: null,
         lastChatSig: null,
-        lastChatMs: 0
+        lastChatMs: 0,
+        connectedRef: null,
+        connectedCb: null
       }
     };
 
@@ -4191,12 +4193,37 @@
       }
     }
 
+    function detachVsConnectedListener() {
+      if (state.vs.connectedRef && state.vs.connectedCb) {
+        try {
+          state.vs.connectedRef.off("value", state.vs.connectedCb);
+        } catch {}
+      }
+      state.vs.connectedRef = null;
+      state.vs.connectedCb = null;
+    }
+
+    function restoreVsPresenceIfPresent(room) {
+      if (!state.vs.roomRef || !room || !room.players) return;
+      const prof = loadProfile();
+      const me = room.players[prof.id];
+      if (!me) return;
+      const myPlayerRef = state.vs.roomRef.child("players").child(prof.id);
+      try {
+        myPlayerRef.onDisconnect().update({ connected: false, ready: false });
+      } catch {}
+      if (me.connected === false) {
+        myPlayerRef.update({ connected: true }).catch(() => {});
+      }
+    }
+
     function subscribeToRoom(code) {
       if (state.vs.roomRef) {
         try {
           state.vs.roomRef.off();
         } catch {}
       }
+      detachVsConnectedListener();
       const prof = loadProfile();
       state.vs.roomCode = code;
       state.vs.roomRef = fbDb.ref(`rooms/${code}`);
@@ -4207,9 +4234,18 @@
       state.vs.lastChatSig = null;
       state.vs.lastChatMs = 0;
 
-      try {
-        state.vs.roomRef.child("players").child(prof.id).onDisconnect().update({ connected: false, ready: false });
-      } catch {}
+      state.vs.connectedRef = fbDb.ref(".info/connected");
+      state.vs.connectedCb = (snap) => {
+        if (snap.val() !== true || !state.vs.roomRef) return;
+        const myPlayerRef = state.vs.roomRef.child("players").child(prof.id);
+        myPlayerRef.onDisconnect().update({ connected: false, ready: false }).then(() => {
+          const r = state.vs.roomData;
+          if (r && r.players && r.players[prof.id] && r.players[prof.id].connected === false) {
+            myPlayerRef.update({ connected: true }).catch(() => {});
+          }
+        }).catch(() => {});
+      };
+      state.vs.connectedRef.on("value", state.vs.connectedCb);
 
       state.vs.roomRef.on("value", (snap) => {
         const room = snap.val();
@@ -4229,6 +4265,7 @@
     function cleanupLocalVsState() {
       clearTimers();
       clearVsHostTimer();
+      detachVsConnectedListener();
       if (state.vs.roomRef) {
         try {
           const prof = loadProfile();
@@ -4899,6 +4936,7 @@
 
     function handleRoomSnapshot(room) {
       state.vs.roomData = room;
+      restoreVsPresenceIfPresent(room);
       const prof = loadProfile();
       state.vs.isHost = room.hostId === prof.id;
 
@@ -5558,6 +5596,11 @@
           renderProgressCircles();
         }
       }, 200);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.vs.roomRef && state.vs.roomData) {
+        restoreVsPresenceIfPresent(state.vs.roomData);
+      }
     });
 
     // Init
