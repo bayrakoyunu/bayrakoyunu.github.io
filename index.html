@@ -1842,6 +1842,12 @@
       color: var(--text-muted);
     }
 
+    .start-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -2003,80 +2009,12 @@
 </head>
 <body>
   <main class="game-card">
-    <!-- HOME HUB SCREEN -->
-    <section id="home-screen">
-      <div class="profile-bar">
-        <button type="button" class="icon-circle-btn amber" id="home-stats-btn" title="Max Skorlar">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-            <path d="M4 22h16" />
-            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-          </svg>
-        </button>
-
-        <div class="profile-pill">
-          <span class="profile-avatar" id="profile-avatar">🐧</span>
-          <input
-            id="profile-name-input"
-            class="profile-name-input"
-            type="text"
-            maxlength="18"
-            autocomplete="off"
-            spellcheck="false"
-            aria-label="Takma ad"
-          />
-          <button type="button" class="dice-btn" id="profile-dice-btn" title="Rastgele isim">🎲</button>
-        </div>
-
-        <button type="button" class="icon-circle-btn sage" id="home-mistakes-btn" title="Hatalı Bayraklar">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 20V10" />
-            <path d="M12 20V4" />
-            <path d="M6 20v-6" />
-          </svg>
-          <span class="icon-badge hidden" id="home-missed-pill">0</span>
-        </button>
-      </div>
-
-      <div class="hero-block">
-        <h1 class="hero-title">
-          Bayrağı bil,
-          <span class="accent">rakibini geç.</span>
-        </h1>
-        <p class="hero-sub">Tek başına rekor kır ya da 5 haneli oda koduyla arkadaşınla canlı 1v1 kapış.</p>
-      </div>
-
-      <div class="home-actions">
-        <button type="button" class="primary-btn" id="home-vs-btn">1v1 Oda Kur / Gir →</button>
-        <button type="button" class="hub-secondary-btn" id="home-solo-btn">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="6" width="20" height="12" rx="4" />
-            <path d="M6 12h4" />
-            <path d="M8 10v4" />
-            <circle cx="15.5" cy="11" r="1" fill="currentColor" />
-            <circle cx="17.5" cy="13" r="1" fill="currentColor" />
-          </svg>
-          <span>Sadece Oyna</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- START SCREEN (SOLO SETTINGS) -->
-    <section id="start-screen" class="hidden">
+    <!-- START SCREEN -->
+    <section id="start-screen">
       <div class="start-header">
-        <div class="header-left">
-          <button type="button" class="home-btn" id="solo-back-btn" title="Ana Sayfa">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-          </button>
-          <div class="brand-badge">
-            <span class="brand-dot"></span>
-            <span>Tek Oyna</span>
-          </div>
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span>Bayrak Tahmin</span>
         </div>
         <div class="header-actions">
           <div class="best-badge" id="best-badge">En İyi: <strong>—</strong></div>
@@ -2119,12 +2057,37 @@
         <button type="button" class="round-pill" data-rounds="all">Tümü</button>
       </div>
 
-      <button type="button" class="primary-btn" id="start-btn">Oyunu Başlat</button>
+      <div class="start-actions">
+        <button type="button" class="primary-btn" id="start-btn">Oyunu Başlat</button>
+        <button type="button" class="hub-secondary-btn" id="open-vs-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>Oda Kur / Gir (1v1)</span>
+        </button>
+      </div>
     </section>
 
     <!-- 1v1 MENU SCREEN -->
     <section id="vs-menu-screen" class="hidden">
-      <div class="profile-pill compact" id="vs-menu-profile"></div>
+      <div class="profile-bar" style="margin-bottom: 18px;">
+        <div class="profile-pill">
+          <span class="profile-avatar" id="profile-avatar">🐧</span>
+          <input
+            id="profile-name-input"
+            class="profile-name-input"
+            type="text"
+            maxlength="18"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Takma ad"
+          />
+          <button type="button" class="dice-btn" id="profile-dice-btn" title="Rastgele isim">🎲</button>
+        </div>
+      </div>
 
       <div class="hero-block">
         <h2 class="hero-title">
@@ -2747,7 +2710,7 @@
     // STATE & DOM REFS
     // =========================================================================
     const state = {
-      screen: "home", // home | start | vs-menu | vs-join | vs-lobby | game | end | vs-end | stats
+      screen: "start", // start | vs-menu | vs-join | vs-lobby | game | end | vs-end | stats
       mode: "solo", // solo | vs
       difficulty: "easy",
       roundOption: "10",
@@ -2784,7 +2747,6 @@
 
     const $ = (id) => document.getElementById(id);
 
-    const homeScreen = $("home-screen");
     const startScreen = $("start-screen");
     const vsMenuScreen = $("vs-menu-screen");
     const vsJoinScreen = $("vs-join-screen");
@@ -2795,7 +2757,6 @@
     const statsScreen = $("stats-screen");
     const bestBadge = $("best-badge");
     const startMissedPill = $("start-missed-pill");
-    const homeMissedPill = $("home-missed-pill");
     const vsScoreboard = $("vs-scoreboard");
 
     const roundLabel = $("round-label");
@@ -2964,11 +2925,8 @@
       if (missedCount > 0) {
         startMissedPill.textContent = String(missedCount);
         startMissedPill.classList.remove("hidden");
-        homeMissedPill.textContent = String(missedCount);
-        homeMissedPill.classList.remove("hidden");
       } else {
         startMissedPill.classList.add("hidden");
-        homeMissedPill.classList.add("hidden");
       }
     }
 
@@ -2980,7 +2938,6 @@
         closeShareModal();
       }
       state.screen = name;
-      homeScreen.classList.toggle("hidden", name !== "home");
       startScreen.classList.toggle("hidden", name !== "start");
       vsMenuScreen.classList.toggle("hidden", name !== "vs-menu");
       vsJoinScreen.classList.toggle("hidden", name !== "vs-join");
@@ -3155,18 +3112,11 @@
       });
     });
 
-    $("home-vs-btn").addEventListener("click", () => {
+    $("open-vs-btn").addEventListener("click", () => {
       $("vs-menu-error").textContent = "";
       renderProfileUI();
       showScreen("vs-menu");
     });
-    $("home-solo-btn").addEventListener("click", () => {
-      updateStartBestBadge();
-      showScreen("start");
-    });
-    $("solo-back-btn").addEventListener("click", goToMenu);
-    $("home-stats-btn").addEventListener("click", () => openStatsScreen("scores"));
-    $("home-mistakes-btn").addEventListener("click", () => openStatsScreen("mistakes"));
     $("vs-menu-back-btn").addEventListener("click", goToMenu);
     $("start-btn").addEventListener("click", startGame);
     $("replay-btn").addEventListener("click", () => {
@@ -3222,7 +3172,7 @@
       guessInput.blur();
       updateStartBestBadge();
       renderProfileUI();
-      showScreen("home");
+      showScreen("start");
     }
 
     // =========================================================================
@@ -4108,10 +4058,6 @@
       if (document.activeElement !== nameInput) {
         nameInput.value = prof.name;
       }
-      $("vs-menu-profile").innerHTML = `
-        <span class="profile-avatar">${prof.avatar}</span>
-        <span style="font-size:13.5px;font-weight:600;color:var(--text-main);">${escapeHtml(prof.name)}</span>
-      `;
     }
 
     $("profile-name-input").addEventListener("input", (e) => {
@@ -4236,7 +4182,7 @@
       if (returnHome) {
         updateStartBestBadge();
         renderProfileUI();
-        showScreen("home");
+        showScreen("start");
       }
     }
 
