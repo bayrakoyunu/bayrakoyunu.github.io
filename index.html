@@ -1603,6 +1603,11 @@
       background-color: #19221d;
     }
 
+    .player-slot.ready {
+      border-color: #4c7a5f;
+      background-color: #1b2a21;
+    }
+
     .player-slot-avatar {
       font-size: 20px;
       flex-shrink: 0;
@@ -1709,6 +1714,12 @@
       opacity: 0.5;
       cursor: not-allowed;
       transform: none;
+    }
+
+    .primary-btn.ready-cancel {
+      background-color: #1d2621;
+      border-color: #4c7a5f;
+      color: #a8e6bf;
     }
 
     .guest-wait-bar {
@@ -2189,8 +2200,9 @@
         <div class="rule-desc" id="vs-mode-desc">İlk doğru yazan +1 puan alır ve direkt sonraki tura geçer.</div>
       </div>
 
-      <button type="button" class="primary-btn" id="vs-start-match-btn" disabled>Arkadaşın Bekleniyor...</button>
-      <div class="guest-wait-bar hidden" id="vs-guest-wait-bar">Kurucunun maçı başlatması bekleniyor...</div>
+      <button type="button" class="primary-btn" id="vs-start-match-btn" disabled>Oyuncu Bekleniyor...</button>
+      <button type="button" class="primary-btn hidden" id="vs-guest-ready-btn">Hazırım</button>
+      <div class="guest-wait-bar hidden" id="vs-guest-wait-bar">Kurucunun hazır vermesi bekleniyor...</div>
     </section>
 
     <!-- GAME SCREEN -->
@@ -2722,6 +2734,7 @@
         roomRef: null,
         roomData: null,
         isHost: false,
+        startingMatch: false,
         renderedRoundKey: null,
         myAnsweredRound: null,
         hostAdvanceTimer: null,
@@ -4034,12 +4047,13 @@
       const prof = loadProfile();
       state.vs.roomCode = code;
       state.vs.roomRef = fbDb.ref(`rooms/${code}`);
+      state.vs.startingMatch = false;
       state.vs.renderedRoundKey = null;
       state.vs.myAnsweredRound = null;
       state.vs.resolvingTimeoutKey = null;
 
       try {
-        state.vs.roomRef.child("players").child(prof.id).onDisconnect().update({ connected: false });
+        state.vs.roomRef.child("players").child(prof.id).onDisconnect().update({ connected: false, ready: false });
       } catch {}
 
       state.vs.roomRef.on("value", (snap) => {
@@ -4072,6 +4086,7 @@
       state.vs.roomRef = null;
       state.vs.roomData = null;
       state.vs.isHost = false;
+      state.vs.startingMatch = false;
       state.vs.renderedRoundKey = null;
       state.vs.myAnsweredRound = null;
       state.vs.resolvingTimeoutKey = null;
@@ -4092,10 +4107,14 @@
           if (isHost && room.status === "lobby") {
             ref.remove();
           } else if (!isHost && room.status === "lobby") {
-            ref.update({
+            const leaveUpdates = {
               guestId: null,
               [`players/${prof.id}`]: null
-            });
+            };
+            if (room.hostId) {
+              leaveUpdates[`players/${room.hostId}/ready`] = false;
+            }
+            ref.update(leaveUpdates);
           } else {
             ref.child("players").child(prof.id).update({ connected: false });
           }
@@ -4139,7 +4158,8 @@
                   score: 0,
                   correctCount: 0,
                   totalTimeMs: 0,
-                  connected: true
+                  connected: true,
+                  ready: false
                 }
               }
             };
@@ -4231,7 +4251,8 @@
             score: 0,
             correctCount: 0,
             totalTimeMs: 0,
-            connected: true
+            connected: true,
+            ready: false
           };
           return curr;
         });
@@ -4327,9 +4348,16 @@
 
     // Live room rule updates (host editable even after guest joins)
     function updateRoomSetting(patch) {
-      if (!state.vs.isHost || !state.vs.roomRef || !state.vs.roomData) return;
-      if (state.vs.roomData.status !== "lobby") return;
-      state.vs.roomRef.child("settings").update(patch).catch(() => {});
+      const room = state.vs.roomData;
+      if (!state.vs.isHost || !state.vs.roomRef || !room) return;
+      if (room.status !== "lobby") return;
+      const updates = {};
+      Object.keys(patch).forEach((k) => {
+        updates[`settings/${k}`] = patch[k];
+      });
+      if (room.hostId) updates[`players/${room.hostId}/ready`] = false;
+      if (room.guestId) updates[`players/${room.guestId}/ready`] = false;
+      state.vs.roomRef.update(updates).catch(() => {});
     }
 
     document.querySelectorAll("[data-vs-mode]").forEach((btn) => {
@@ -4342,10 +4370,40 @@
       btn.addEventListener("click", () => updateRoomSetting({ rounds: parseInt(btn.dataset.vsRounds, 10) }));
     });
 
-    $("vs-start-match-btn").addEventListener("click", startVsMatch);
+    $("vs-start-match-btn").addEventListener("click", () => {
+      const room = state.vs.roomData;
+      if (!state.vs.isHost || !state.vs.roomRef || !room || room.status !== "lobby") return;
+      const guestP = room.players && room.guestId ? room.players[room.guestId] : null;
+      const guestConnected = Boolean(room.guestId && guestP && guestP.connected !== false);
+      if (!guestConnected) return;
+      const hostP = room.players && room.hostId ? room.players[room.hostId] : null;
+      const nextReady = !(hostP && hostP.ready === true);
+      const updates = {
+        [`players/${room.hostId}/ready`]: nextReady
+      };
+      if (!nextReady && room.guestId) {
+        updates[`players/${room.guestId}/ready`] = false;
+      }
+      state.vs.roomRef.update(updates).catch(() => {});
+    });
+
+    $("vs-guest-ready-btn").addEventListener("click", () => {
+      const room = state.vs.roomData;
+      const prof = loadProfile();
+      if (state.vs.isHost || !state.vs.roomRef || !room || room.status !== "lobby") return;
+      if (room.guestId !== prof.id) return;
+      const hostP = room.players && room.hostId ? room.players[room.hostId] : null;
+      const hostReady = Boolean(hostP && hostP.connected !== false && hostP.ready === true);
+      if (!hostReady) return;
+      state.vs.roomRef.update({
+        [`players/${prof.id}/ready`]: true
+      }).catch(() => {});
+    });
+
     $("vs-rematch-btn").addEventListener("click", () => {
       if (!state.vs.roomRef || !state.vs.roomData) return;
       if (state.vs.isHost) {
+        state.vs.startingMatch = false;
         const room = state.vs.roomData;
         const updates = {
           status: "lobby",
@@ -4355,11 +4413,13 @@
           updates[`players/${room.hostId}/score`] = 0;
           updates[`players/${room.hostId}/correctCount`] = 0;
           updates[`players/${room.hostId}/totalTimeMs`] = 0;
+          updates[`players/${room.hostId}/ready`] = false;
         }
         if (room.guestId) {
           updates[`players/${room.guestId}/score`] = 0;
           updates[`players/${room.guestId}/correctCount`] = 0;
           updates[`players/${room.guestId}/totalTimeMs`] = 0;
+          updates[`players/${room.guestId}/ready`] = false;
         }
         state.vs.roomRef.update(updates).catch(() => {});
       } else {
@@ -4372,6 +4432,8 @@
     function startVsMatch() {
       const room = state.vs.roomData;
       if (!state.vs.isHost || !state.vs.roomRef || !room || !room.guestId) return;
+      if (state.vs.startingMatch) return;
+      state.vs.startingMatch = true;
       const settings = room.settings || { vsMode: "duel", difficulty: "easy", rounds: 10 };
       const cfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy;
       const pool = COUNTRIES.filter((c) => c.tier <= cfg.maxTier);
@@ -4395,13 +4457,17 @@
         updates[`players/${room.hostId}/score`] = 0;
         updates[`players/${room.hostId}/correctCount`] = 0;
         updates[`players/${room.hostId}/totalTimeMs`] = 0;
+        updates[`players/${room.hostId}/ready`] = false;
       }
       if (room.guestId) {
         updates[`players/${room.guestId}/score`] = 0;
         updates[`players/${room.guestId}/correctCount`] = 0;
         updates[`players/${room.guestId}/totalTimeMs`] = 0;
+        updates[`players/${room.guestId}/ready`] = false;
       }
-      state.vs.roomRef.update(updates).catch(() => {});
+      state.vs.roomRef.update(updates).catch(() => {
+        state.vs.startingMatch = false;
+      });
     }
 
     function renderVsLobby(room) {
@@ -4409,32 +4475,59 @@
       state.vs.isHost = room.hostId === prof.id;
       const hostP = room.players && room.hostId ? room.players[room.hostId] : null;
       const guestP = room.players && room.guestId ? room.players[room.guestId] : null;
-      const guestReady = Boolean(room.guestId && guestP && guestP.connected !== false);
+      const hostConnected = Boolean(hostP && hostP.connected !== false);
+      const guestConnected = Boolean(room.guestId && guestP && guestP.connected !== false);
+      const hostReady = Boolean(hostConnected && hostP.ready === true);
+      const guestReady = Boolean(guestConnected && guestP.ready === true);
+      const bothReady = hostReady && guestReady;
+      const iAmHost = room.hostId === prof.id;
+      const iAmGuest = room.guestId === prof.id;
 
       $("vs-room-code").textContent = room.code || state.vs.roomCode || "-----";
       $("vs-leave-btn").textContent = state.vs.isHost ? "İptal Et" : "Odadan Çık";
 
       const statusEl = $("vs-lobby-status");
-      statusEl.innerHTML = guestReady
-        ? `<span class="pulse-dot ready"></span><span>Oyuncu katıldı!</span>`
-        : `<span class="pulse-dot"></span><span>Oyuncu bekleniyor...</span>`;
+      if (!guestConnected) {
+        statusEl.innerHTML = `<span class="pulse-dot"></span><span>Oyuncu bekleniyor...</span>`;
+      } else if (bothReady) {
+        statusEl.innerHTML = `<span class="pulse-dot ready"></span><span>İki taraf da hazır! Maç başlıyor...</span>`;
+      } else if (hostReady) {
+        statusEl.innerHTML = state.vs.isHost
+          ? `<span class="pulse-dot"></span><span>Oyuncunun hazır vermesi bekleniyor...</span>`
+          : `<span class="pulse-dot ready"></span><span>Kurucu hazır! Sen de hazır ver.</span>`;
+      } else {
+        statusEl.innerHTML = state.vs.isHost
+          ? `<span class="pulse-dot ready"></span><span>Oyuncu katıldı! Hazır vererek başlat.</span>`
+          : `<span class="pulse-dot"></span><span>Kurucunun hazır vermesi bekleniyor...</span>`;
+      }
 
-      $("vs-slot-host").className = "player-slot joined";
+      $("vs-slot-host").className = `player-slot joined${hostReady ? " ready" : ""}`;
+      const hostRoleText = hostReady
+        ? (iAmHost ? "Sen · Hazır ✓" : "Hazır ✓")
+        : (iAmHost ? "Sen · Bekliyor" : "Oda sahibi");
       $("vs-slot-host").innerHTML = hostP
         ? `
           <div class="player-slot-info">
             <div class="player-slot-name">Kurucu</div>
-            <div class="player-slot-role">${room.hostId === prof.id ? "Sen" : "Oda sahibi"}</div>
+            <div class="player-slot-role">${hostRoleText}</div>
           </div>
         `
         : "";
 
       if (guestP && room.guestId) {
-        $("vs-slot-guest").className = "player-slot joined";
+        $("vs-slot-guest").className = `player-slot joined${guestReady ? " ready" : ""}`;
+        let guestRoleText;
+        if (guestP.connected === false) {
+          guestRoleText = "Bağlantı koptu";
+        } else if (guestReady) {
+          guestRoleText = iAmGuest ? "Sen · Hazır ✓" : "Hazır ✓";
+        } else {
+          guestRoleText = iAmGuest ? "Sen · Bekliyor" : (hostReady ? "Hazır bekleniyor..." : "Katıldı");
+        }
         $("vs-slot-guest").innerHTML = `
           <div class="player-slot-info">
             <div class="player-slot-name">Oyuncu</div>
-            <div class="player-slot-role">${guestP.connected === false ? "Bağlantı koptu" : (room.guestId === prof.id ? "Sen · Hazır" : "Hazır")}</div>
+            <div class="player-slot-role">${guestRoleText}</div>
           </div>
         `;
       } else {
@@ -4467,15 +4560,46 @@
         : `${modeMeta.desc} (Kurucu kuralları değiştirebilir)`;
 
       const startBtn = $("vs-start-match-btn");
+      const guestReadyBtn = $("vs-guest-ready-btn");
       const guestWaitBar = $("vs-guest-wait-bar");
       if (state.vs.isHost) {
-        startBtn.classList.remove("hidden");
+        guestReadyBtn.classList.add("hidden");
         guestWaitBar.classList.add("hidden");
-        startBtn.disabled = !guestReady;
-        startBtn.textContent = guestReady ? "Maçı Başlat" : "Arkadaşın Bekleniyor...";
+        startBtn.classList.remove("hidden");
+        if (!guestConnected) {
+          startBtn.disabled = true;
+          startBtn.textContent = "Oyuncu Bekleniyor...";
+          startBtn.classList.remove("ready-cancel");
+        } else if (bothReady) {
+          startBtn.disabled = true;
+          startBtn.textContent = "Maç Başlıyor...";
+          startBtn.classList.remove("ready-cancel");
+        } else if (hostReady) {
+          startBtn.disabled = false;
+          startBtn.textContent = "Hazırsın ✓ (İptal Et)";
+          startBtn.classList.add("ready-cancel");
+        } else {
+          startBtn.disabled = false;
+          startBtn.textContent = "Hazırım";
+          startBtn.classList.remove("ready-cancel");
+        }
       } else {
         startBtn.classList.add("hidden");
-        guestWaitBar.classList.remove("hidden");
+        if (bothReady) {
+          guestReadyBtn.classList.remove("hidden");
+          guestReadyBtn.disabled = true;
+          guestReadyBtn.textContent = "Maç Başlıyor...";
+          guestWaitBar.classList.add("hidden");
+        } else if (hostReady) {
+          guestReadyBtn.classList.remove("hidden");
+          guestReadyBtn.disabled = false;
+          guestReadyBtn.textContent = "Hazırım";
+          guestWaitBar.classList.add("hidden");
+        } else {
+          guestReadyBtn.classList.add("hidden");
+          guestWaitBar.classList.remove("hidden");
+          guestWaitBar.textContent = "Kurucunun hazır vermesi bekleniyor...";
+        }
       }
 
       const rematchBtn = $("vs-rematch-btn");
@@ -4561,10 +4685,22 @@
         if (state.screen !== "vs-lobby") {
           showScreen("vs-lobby");
         }
+        if (state.vs.isHost && !state.vs.startingMatch) {
+          const hostP = room.players && room.hostId ? room.players[room.hostId] : null;
+          const guestP = room.players && room.guestId ? room.players[room.guestId] : null;
+          const bothReady = Boolean(
+            hostP && hostP.connected !== false && hostP.ready === true &&
+            room.guestId && guestP && guestP.connected !== false && guestP.ready === true
+          );
+          if (bothReady) {
+            startVsMatch();
+          }
+        }
         return;
       }
 
       if (room.status === "playing" && room.match) {
+        state.vs.startingMatch = false;
         state.mode = "vs";
         vsScoreboard.classList.remove("hidden");
         if (state.screen !== "game") {
