@@ -7252,10 +7252,8 @@
       const t = state.tourn.data;
       if (!state.tourn.isAdminUnlocked || !fbDb || !t || t.status !== "lobby") return;
       const settings = t.settings || { difficulty: "easy", rounds: 10 };
-      const cfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy;
-      const pool = COUNTRIES.filter((c) => c.tier <= cfg.maxTier);
-      const count = Math.min(Number(settings.rounds) || 10, pool.length);
-      const deck = shuffleEqual(pool).slice(0, count).map((c) => c.code);
+      const count = Number(settings.rounds) || 10;
+      const deck = buildWeightedDeck(settings.difficulty || "easy", count).map((c) => c.code);
 
       const updates = {
         status: "playing",
