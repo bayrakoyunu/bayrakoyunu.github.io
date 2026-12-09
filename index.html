@@ -1906,6 +1906,26 @@
       color: var(--text-dim);
     }
 
+    .slot-kick-btn {
+      background-color: #2c1a1a;
+      border: 1px solid #5e3432;
+      color: #f09e9b;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .slot-kick-btn:hover {
+      background-color: #3d2120;
+      border-color: #e05a55;
+      color: #ffd9d7;
+    }
+
     .lobby-rules {
       background-color: var(--bg-stage);
       border: 1px solid var(--border-stage);
@@ -3021,6 +3041,8 @@
       appId: "1:773653154040:web:7934be36a2456bc20ad30d"
     };
     const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const VS_SYNC_LEAD_MS = 350;
+    const VS_DUEL_WINDOW_MS = 400;
     const VS_MODE_INFO = {
       duel: {
         label: "İlk Bilen",
@@ -3150,6 +3172,9 @@
         startingMatch: false,
         renderedRoundKey: null,
         myAnsweredRound: null,
+        revealTimer: null,
+        duelJudgeTimer: null,
+        duelJudgeRoundKey: null,
         hostRoundTimer: null,
         hostAdvanceTimer: null,
         resolvingTimeoutKey: null,
@@ -3881,6 +3906,7 @@
       syncChoiceTheme();
 
       stageCard.className = "stage-card";
+      flagImg.style.visibility = "";
       setFlagImage(country);
       renderPromptState();
 
@@ -3917,9 +3943,7 @@
         : state.difficulty;
       const cfg = DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.easy;
       const totalMs = cfg.durationSec * 1000;
-      const elapsedMs = state.mode === "vs"
-        ? Math.max(0, getServerNow() - ((state.vs.roomData && state.vs.roomData.match && state.vs.roomData.match.roundStartedAt) || Date.now()))
-        : (now - state.roundStartMs);
+      const elapsedMs = Math.max(0, now - state.roundStartMs);
       const remainingRatio = Math.max(0, 1 - elapsedMs / totalMs);
 
       timerFill.style.width = `${(remainingRatio * 100).toFixed(2)}%`;
@@ -4620,7 +4644,24 @@
       return code;
     }
 
+    function clearVsRevealTimer() {
+      if (state.vs.revealTimer !== null) {
+        clearTimeout(state.vs.revealTimer);
+        state.vs.revealTimer = null;
+      }
+    }
+
+    function clearVsDuelJudgeTimer() {
+      if (state.vs.duelJudgeTimer !== null) {
+        clearTimeout(state.vs.duelJudgeTimer);
+        state.vs.duelJudgeTimer = null;
+      }
+      state.vs.duelJudgeRoundKey = null;
+    }
+
     function clearVsRoundTimer() {
+      clearVsRevealTimer();
+      clearVsDuelJudgeTimer();
       if (state.vs.hostRoundTimer !== null) {
         clearTimeout(state.vs.hostRoundTimer);
         state.vs.hostRoundTimer = null;
@@ -4672,9 +4713,11 @@
       state.vs.startingMatch = false;
       state.vs.renderedRoundKey = null;
       state.vs.myAnsweredRound = null;
+      state.vs.duelJudgeRoundKey = null;
       state.vs.resolvingTimeoutKey = null;
       state.vs.lastChatSig = null;
       state.vs.lastChatMs = 0;
+      flagImg.style.visibility = "";
 
       state.vs.connectedRef = fbDb.ref(".info/connected");
       state.vs.connectedCb = (snap) => {
@@ -4723,9 +4766,11 @@
       state.vs.startingMatch = false;
       state.vs.renderedRoundKey = null;
       state.vs.myAnsweredRound = null;
+      state.vs.duelJudgeRoundKey = null;
       state.vs.resolvingTimeoutKey = null;
       state.vs.lastChatSig = null;
       state.vs.lastChatMs = 0;
+      flagImg.style.visibility = "";
       $("vs-lobby-chat-input").value = "";
       $("vs-end-chat-input").value = "";
       $("vs-lobby-chat-list").innerHTML = `<div class="vs-chat-empty">Henüz mesaj yok...</div>`;
@@ -4885,6 +4930,7 @@
           if (!curr.players) curr.players = {};
           if (curr.hostId !== prof.id) {
             curr.guestId = prof.id;
+            curr.lastKickedId = null;
           }
           curr.players[prof.id] = {
             name: curr.hostId === prof.id ? "Kurucu" : "Oyuncu",
@@ -5069,6 +5115,28 @@
       }
     });
 
+    function kickVsGuest() {
+      const room = state.vs.roomData;
+      if (!state.vs.isHost || !state.vs.roomRef || !room || room.status !== "lobby" || !room.guestId) return;
+      const kickedId = room.guestId;
+      const updates = {
+        guestId: null,
+        [`players/${kickedId}`]: null,
+        lastKickedId: kickedId,
+        lastKickedAt: firebase.database.ServerValue.TIMESTAMP
+      };
+      if (room.hostId) {
+        updates[`players/${room.hostId}/ready`] = false;
+      }
+      state.vs.roomRef.update(updates).catch(() => {});
+    }
+
+    $("vs-slot-guest").addEventListener("click", (e) => {
+      if (e.target && e.target.closest(".slot-kick-btn")) {
+        kickVsGuest();
+      }
+    });
+
     function startVsMatch() {
       const room = state.vs.roomData;
       if (!state.vs.isHost || !state.vs.roomRef || !room || !room.guestId) return;
@@ -5085,7 +5153,7 @@
         match: {
           deck,
           roundIdx: 0,
-          roundStartedAt: firebase.database.ServerValue.TIMESTAMP,
+          roundStartedAt: Math.round(getServerNow() + VS_SYNC_LEAD_MS),
           roundState: "playing",
           winnerId: null,
           winnerTimeSec: null,
@@ -5169,6 +5237,7 @@
             <div class="player-slot-name">Oyuncu</div>
             <div class="player-slot-role">${guestRoleText}</div>
           </div>
+          ${state.vs.isHost ? `<button type="button" class="slot-kick-btn" title="Oyuncuyu Odadan At">At</button>` : ""}
         `;
       } else {
         $("vs-slot-guest").className = "player-slot empty";
@@ -5371,9 +5440,21 @@
     }
 
     function handleRoomSnapshot(room) {
+      const prof = loadProfile();
+      if (
+        room.hostId !== prof.id &&
+        room.guestId !== prof.id &&
+        !(room.players && room.players[prof.id])
+      ) {
+        cleanupLocalVsState();
+        if (state.screen === "vs-lobby" || state.screen === "game" || state.screen === "vs-end") {
+          $("vs-menu-error").textContent = "Kurucu seni odadan çıkardı.";
+          showScreen("vs-menu");
+        }
+        return;
+      }
       state.vs.roomData = room;
       restoreVsPresenceIfPresent(room);
-      const prof = loadProfile();
       state.vs.isHost = room.hostId === prof.id;
 
       if (room.status === "lobby") {
@@ -5422,55 +5503,85 @@
         const country = state.deck[roundIdx];
         if (!country) return;
 
-        // 1) New round setup
+        // 1) New round setup (synchronized reveal at roundStartedAt)
         if (state.vs.renderedRoundKey !== roundKey && match.roundState === "playing") {
           clearTimers();
           clearVsHostTimer();
           state.vs.renderedRoundKey = roundKey;
           state.vs.myAnsweredRound = null;
           state.vs.resolvingTimeoutKey = null;
-          state.roundState = "playing";
           state.lockedInputValue = "";
           state.hintShown = false;
 
           roundLabel.textContent = `${roundIdx + 1}. Tur`;
           stageCard.className = "stage-card";
           setFlagImage(country);
-          renderPromptState();
           inputBox.className = "input-box";
           inputBox.classList.remove("hidden");
           choiceGrid.classList.add("hidden");
           choiceGrid.innerHTML = "";
           guessInput.value = "";
-          renderPlayingStatus();
           timerFill.style.width = "100%";
           timerFill.style.backgroundColor = "var(--sage)";
-          state.rafId = requestAnimationFrame(tickTimer);
-          focusGuessInput();
 
-          if (state.vs.isHost) {
-            const diffKey = (room.settings && room.settings.difficulty) || "easy";
-            const cfg = DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.easy;
-            const totalMs = cfg.durationSec * 1000;
-            const elapsedMs = Math.max(0, getServerNow() - (match.roundStartedAt || getServerNow()));
-            const remainingMs = Math.max(0, totalMs - elapsedMs) + 250;
-            state.vs.hostRoundTimer = setTimeout(() => {
-              state.vs.hostRoundTimer = null;
-              const latest = state.vs.roomData;
-              if (
-                latest &&
-                latest.status === "playing" &&
-                latest.match &&
-                (latest.match.roundIdx || 0) === roundIdx &&
-                latest.match.roundState === "playing"
-              ) {
-                handleVsRoundTimeout();
-              }
-            }, remainingMs);
+          const revealVsRound = () => {
+            state.vs.revealTimer = null;
+            const latest = state.vs.roomData;
+            if (
+              state.mode !== "vs" ||
+              state.vs.renderedRoundKey !== roundKey ||
+              !latest ||
+              latest.status !== "playing" ||
+              !latest.match ||
+              latest.match.roundState !== "playing"
+            ) {
+              return;
+            }
+            flagImg.style.visibility = "";
+            state.roundState = "playing";
+            state.roundStartMs = performance.now();
+            renderPromptState();
+            renderPlayingStatus();
+            timerFill.style.width = "100%";
+            timerFill.style.backgroundColor = "var(--sage)";
+            state.rafId = requestAnimationFrame(tickTimer);
+            focusGuessInput();
+
+            if (state.vs.isHost) {
+              const diffKey = (latest.settings && latest.settings.difficulty) || "easy";
+              const cfg = DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.easy;
+              const totalMs = cfg.durationSec * 1000;
+              state.vs.hostRoundTimer = setTimeout(() => {
+                state.vs.hostRoundTimer = null;
+                const cur = state.vs.roomData;
+                if (
+                  cur &&
+                  cur.status === "playing" &&
+                  cur.match &&
+                  (cur.match.roundIdx || 0) === roundIdx &&
+                  cur.match.roundState === "playing"
+                ) {
+                  handleVsRoundTimeout();
+                }
+              }, totalMs + 300);
+            }
+          };
+
+          const waitMs = Math.max(0, Math.min(800, (match.roundStartedAt || 0) - getServerNow()));
+          if (waitMs > 25) {
+            state.roundState = "waiting";
+            flagImg.style.visibility = "hidden";
+            stageInfo.innerHTML = `<div class="prompt-text">Hazır ol...</div>`;
+            statusLine.className = "status-line";
+            statusLine.innerHTML = `<span>Bayrak açılıyor...</span>`;
+            focusGuessInput();
+            state.vs.revealTimer = setTimeout(revealVsRound, waitMs);
+          } else {
+            revealVsRound();
           }
         }
 
-        // 2) Kahoot host check: resolve round if both answered
+        // 2) Host answer checks (Kahoot or fair 400ms Duel window)
         const settings = room.settings || { vsMode: "duel", difficulty: "easy" };
         if (
           state.vs.isHost &&
@@ -5486,6 +5597,40 @@
           return;
         }
 
+        if (
+          state.vs.isHost &&
+          settings.vsMode === "duel" &&
+          match.roundState === "playing" &&
+          match.answers
+        ) {
+          const hAns = room.hostId && match.answers[room.hostId] && match.answers[room.hostId].correct
+            ? match.answers[room.hostId]
+            : null;
+          const gAns = room.guestId && match.answers[room.guestId] && match.answers[room.guestId].correct
+            ? match.answers[room.guestId]
+            : null;
+          if (hAns && gAns) {
+            hostResolveDuelRound(room, roundIdx);
+            return;
+          }
+          if ((hAns || gAns) && state.vs.duelJudgeRoundKey !== roundKey) {
+            state.vs.duelJudgeRoundKey = roundKey;
+            state.vs.duelJudgeTimer = setTimeout(() => {
+              state.vs.duelJudgeTimer = null;
+              const latest = state.vs.roomData;
+              if (
+                latest &&
+                latest.status === "playing" &&
+                latest.match &&
+                (latest.match.roundIdx || 0) === roundIdx &&
+                latest.match.roundState === "playing"
+              ) {
+                hostResolveDuelRound(latest, roundIdx);
+              }
+            }, VS_DUEL_WINDOW_MS);
+          }
+        }
+
         // 3) Round resolved UI + host advance scheduling
         if (match.roundState === "resolved") {
           clearVsRoundTimer();
@@ -5494,7 +5639,7 @@
             state.vs.hostAdvanceTimer = setTimeout(() => {
               state.vs.hostAdvanceTimer = null;
               hostAdvanceVsRound();
-            }, 1450);
+            }, 1200);
           }
         }
         return;
@@ -5515,6 +5660,7 @@
     }
 
     function applyVsResolvedUI(room, country, roundIdx) {
+      flagImg.style.visibility = "";
       if (state.roundState !== "resolved") {
         state.roundState = "resolved";
         clearTimers();
@@ -5527,6 +5673,10 @@
       if (settings.vsMode === "duel") {
         const winnerId = match.winnerId;
         const winnerTime = match.winnerTimeSec;
+        const answers = match.answers || {};
+        const oppId = room.hostId === prof.id ? room.guestId : room.hostId;
+        const myAns = answers[prof.id];
+        const oppAns = oppId ? answers[oppId] : null;
         if (winnerId === prof.id) {
           state.lockedInputValue = country.name;
           guessInput.value = country.name;
@@ -5534,7 +5684,10 @@
           inputBox.className = "input-box locked-ok";
           timerFill.style.backgroundColor = "var(--sage-bright)";
           statusLine.className = "status-line ok";
-          statusLine.textContent = `⚡ İlk sen bildin! (+1 · ${formatSn(winnerTime || 0.1)} sn)`;
+          const vsSuffix = oppAns && oppAns.correct && oppAns.timeSec != null
+            ? ` · ${formatSn(winnerTime || 0.1)} vs ${formatSn(oppAns.timeSec)} sn`
+            : ` · ${formatSn(winnerTime || 0.1)} sn`;
+          statusLine.textContent = `⚡ İlk sen bildin! (+1${vsSuffix})`;
         } else if (winnerId === "__timeout__" || !winnerId) {
           state.lockedInputValue = guessInput.value;
           stageCard.className = "stage-card state-missed";
@@ -5548,7 +5701,10 @@
           stageCard.className = "stage-card state-missed";
           inputBox.className = "input-box locked-miss";
           statusLine.className = "status-line miss";
-          statusLine.textContent = `⚡ ${wName} daha hızlı bildi! (${formatSn(winnerTime || 0.1)} sn)`;
+          const vsSuffix = myAns && myAns.correct && myAns.timeSec != null
+            ? ` (${formatSn(winnerTime || 0.1)} vs ${formatSn(myAns.timeSec)} sn)`
+            : ` (${formatSn(winnerTime || 0.1)} sn)`;
+          statusLine.textContent = `⚡ ${wName} daha hızlı bildi!${vsSuffix}`;
         }
       } else {
         const answers = match.answers || {};
@@ -5593,42 +5749,24 @@
 
       const settings = room.settings || { vsMode: "duel", difficulty: "easy" };
       const cfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy;
-      const elapsedMs = Math.max(100, getServerNow() - (room.match.roundStartedAt || getServerNow()));
+      const elapsedMs = Math.min(cfg.durationSec * 1000, Math.max(50, Math.round(performance.now() - state.roundStartMs)));
       const elapsedSec = elapsedMs / 1000;
       const country = state.deck[roundIdx];
 
       if (settings.vsMode === "duel") {
-        // Optimistic lock while transaction checks who answered first
         state.roundState = "resolved";
         clearTimers();
         state.lockedInputValue = country.name;
         guessInput.value = country.name;
+        inputBox.className = "input-box locked-ok";
+        statusLine.className = "status-line ok";
+        statusLine.textContent = `⚡ Gönderildi (${formatSn(elapsedSec)} sn) · Karşılaştırılıyor...`;
 
-        const res = await ref.child("match").transaction((m) => {
-          if (!m || m.roundIdx !== roundIdx || m.roundState !== "playing" || m.winnerId) {
-            return;
-          }
-          m.winnerId = prof.id;
-          m.winnerTimeSec = elapsedSec;
-          m.roundState = "resolved";
-          if (!m.history) m.history = {};
-          m.history[roundIdx] = {
-            code: country.code,
-            winnerId: prof.id,
-            timeSec: elapsedSec
-          };
-          return m;
-        });
-
-        if (res.committed) {
-          ref.child("players").child(prof.id).transaction((p) => {
-            if (!p) return p;
-            p.score = (p.score || 0) + 1;
-            p.correctCount = (p.correctCount || 0) + 1;
-            p.totalTimeMs = (p.totalTimeMs || 0) + elapsedMs;
-            return p;
-          });
-        }
+        await ref.child(`match/answers/${prof.id}`).set({
+          correct: true,
+          timeMs: elapsedMs,
+          timeSec: elapsedSec
+        }).catch(() => {});
       } else {
         // Kahoot mode: compute speed points 500..1000
         state.roundState = "resolved";
@@ -5735,6 +5873,75 @@
       });
     }
 
+    function hostResolveDuelRound(room, roundIdx) {
+      const ref = state.vs.roomRef;
+      if (!ref || !room || !room.match) return;
+      clearVsRoundTimer();
+      const key = `duel_${roundIdx}`;
+      if (state.vs.resolvingTimeoutKey === key) return;
+      state.vs.resolvingTimeoutKey = key;
+
+      const country = state.deck[roundIdx];
+
+      ref.child("match").transaction((m) => {
+        if (!m || m.roundIdx !== roundIdx || m.roundState !== "playing") return;
+        const answers = m.answers || {};
+        const hAns = room.hostId && answers[room.hostId] && answers[room.hostId].correct ? answers[room.hostId] : null;
+        const gAns = room.guestId && answers[room.guestId] && answers[room.guestId].correct ? answers[room.guestId] : null;
+
+        let winnerId = "__timeout__";
+        let winnerTimeSec = null;
+        if (hAns && gAns) {
+          const hMs = Number(hAns.timeMs || Math.round((hAns.timeSec || 10) * 1000));
+          const gMs = Number(gAns.timeMs || Math.round((gAns.timeSec || 10) * 1000));
+          if (hMs < gMs) {
+            winnerId = room.hostId;
+            winnerTimeSec = hAns.timeSec || hMs / 1000;
+          } else if (gMs < hMs) {
+            winnerId = room.guestId;
+            winnerTimeSec = gAns.timeSec || gMs / 1000;
+          } else {
+            winnerId = roundIdx % 2 === 0 ? room.hostId : room.guestId;
+            winnerTimeSec = (winnerId === room.hostId ? hAns.timeSec : gAns.timeSec) || hMs / 1000;
+          }
+        } else if (hAns) {
+          winnerId = room.hostId;
+          winnerTimeSec = hAns.timeSec || (hAns.timeMs ? hAns.timeMs / 1000 : null);
+        } else if (gAns) {
+          winnerId = room.guestId;
+          winnerTimeSec = gAns.timeSec || (gAns.timeMs ? gAns.timeMs / 1000 : null);
+        }
+
+        m.winnerId = winnerId;
+        m.winnerTimeSec = winnerTimeSec;
+        m.roundState = "resolved";
+        if (!m.history) m.history = {};
+        m.history[roundIdx] = {
+          code: country ? country.code : "",
+          winnerId,
+          timeSec: winnerTimeSec
+        };
+        return m;
+      }).then((res) => {
+        if (!res || !res.committed || !res.snapshot) return;
+        const resolvedMatch = res.snapshot.val();
+        if (!resolvedMatch || !resolvedMatch.winnerId || resolvedMatch.winnerId === "__timeout__") return;
+        const wId = resolvedMatch.winnerId;
+        const wMs = Math.max(50, Math.round((resolvedMatch.winnerTimeSec || 0.1) * 1000));
+        ref.child("players").child(wId).transaction((p) => {
+          if (!p) return p;
+          p.score = (p.score || 0) + 1;
+          p.correctCount = (p.correctCount || 0) + 1;
+          p.totalTimeMs = (p.totalTimeMs || 0) + wMs;
+          return p;
+        });
+      }).catch(() => {
+        if (state.vs.resolvingTimeoutKey === key) {
+          state.vs.resolvingTimeoutKey = null;
+        }
+      });
+    }
+
     function handleVsRoundTimeout() {
       const room = state.vs.roomData;
       const ref = state.vs.roomRef;
@@ -5743,25 +5950,8 @@
       const settings = room.settings || { vsMode: "duel" };
 
       if (state.vs.isHost) {
-        const key = `to_${roundIdx}`;
-        if (state.vs.resolvingTimeoutKey === key) return;
-        state.vs.resolvingTimeoutKey = key;
-
         if (settings.vsMode === "duel") {
-          const country = state.deck[roundIdx];
-          ref.child("match").transaction((m) => {
-            if (!m || m.roundIdx !== roundIdx || m.roundState !== "playing") return;
-            m.winnerId = "__timeout__";
-            m.winnerTimeSec = null;
-            m.roundState = "resolved";
-            if (!m.history) m.history = {};
-            m.history[roundIdx] = {
-              code: country ? country.code : "",
-              winnerId: "__timeout__",
-              timeSec: null
-            };
-            return m;
-          });
+          hostResolveDuelRound(room, roundIdx);
         } else {
           hostResolveKahootRound(room, roundIdx);
         }
@@ -5786,7 +5976,7 @@
       if (nextIdx < deckLen) {
         ref.child("match").update({
           roundIdx: nextIdx,
-          roundStartedAt: firebase.database.ServerValue.TIMESTAMP,
+          roundStartedAt: Math.round(getServerNow() + VS_SYNC_LEAD_MS),
           roundState: "playing",
           winnerId: null,
           winnerTimeSec: null,
