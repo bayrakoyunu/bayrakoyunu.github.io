@@ -2255,6 +2255,436 @@
       gap: 10px;
     }
 
+    /* Live Tournament UI & Admin Dashboard */
+    .game-card.wide-mode {
+      max-width: 720px;
+    }
+
+    .tourn-live-btn {
+      width: 100%;
+      height: 50px;
+      background-color: #2b220f;
+      border: 1px solid #d4a94e;
+      color: #fae8bc;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      border-radius: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 0 0 1px rgba(212, 169, 78, 0.16), 0 8px 20px rgba(0, 0, 0, 0.25);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .tourn-live-btn:hover {
+      background-color: #3a2e14;
+      transform: translateY(-1px);
+    }
+
+    .tourn-topbar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tourn-top-cell {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 12px;
+      padding: 7px 10px;
+      text-align: center;
+    }
+
+    .tourn-top-val {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--sage-bright);
+    }
+
+    .tourn-top-label {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      margin-top: 1px;
+    }
+
+    .tourn-nick-input {
+      width: 100%;
+      height: 50px;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 14px;
+      padding: 0 14px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      outline: none;
+      margin-bottom: 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .tourn-nick-input:focus {
+      border-color: var(--sage-bright);
+    }
+
+    .tourn-lobby-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .tourn-meta-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      color: var(--text-muted);
+    }
+
+    .tourn-players-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+
+    .tourn-player-chip {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tourn-player-chip.me {
+      border-color: var(--sage-bright);
+      background-color: #1c2821;
+    }
+
+    .tourn-player-chip.off {
+      opacity: 0.55;
+    }
+
+    .tourn-player-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tourn-board-reveal {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .tourn-reveal-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .tourn-reveal-flag {
+      width: 44px;
+      height: 30px;
+      border-radius: 5px;
+      object-fit: cover;
+      border: 1px solid #35352f;
+      flex-shrink: 0;
+    }
+
+    .tourn-reveal-country {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .tourn-reveal-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .tourn-board-delta {
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      margin-bottom: 10px;
+      color: var(--text-muted);
+    }
+
+    .tourn-board-delta.ok {
+      border-color: #3b5947;
+      background-color: #19251e;
+      color: #aee3c1;
+    }
+
+    .tourn-countdown-wrap {
+      margin-bottom: 12px;
+    }
+
+    .tourn-countdown-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .tourn-countdown-track {
+      width: 100%;
+      height: 5px;
+      background-color: var(--bg-stage);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .tourn-countdown-fill {
+      height: 100%;
+      width: 100%;
+      background-color: var(--sage-bright);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .tourn-podium {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tourn-podium-card {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .tourn-podium-card.p1 {
+      border-color: #d4a94e;
+      background-color: #27200f;
+    }
+
+    .tourn-podium-medal {
+      font-size: 20px;
+      margin-bottom: 3px;
+    }
+
+    .tourn-podium-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tourn-podium-pts {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sage-bright);
+      margin-top: 2px;
+    }
+
+    .tourn-lb-list {
+      max-height: 245px;
+      overflow-y: auto;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tourn-lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background-color: #1b1b18;
+      border: 1px solid transparent;
+    }
+
+    .tourn-lb-row.me {
+      background-color: #1c2821;
+      border-color: var(--sage-bright);
+    }
+
+    .tourn-lb-row.rank-1 {
+      border-color: rgba(212, 169, 78, 0.55);
+    }
+
+    .tourn-lb-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .tourn-lb-rank {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-stage);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tourn-lb-row.rank-1 .tourn-lb-rank {
+      background-color: #362a10;
+      border-color: #d4a94e;
+      color: #f6d57a;
+    }
+
+    .tourn-lb-row.rank-2 .tourn-lb-rank {
+      border-color: #8f969c;
+      color: #d7dde2;
+    }
+
+    .tourn-lb-row.rank-3 .tourn-lb-rank {
+      border-color: #9e6c45;
+      color: #e4b089;
+    }
+
+    .tourn-lb-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tourn-lb-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .tourn-lb-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tourn-lb-score {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--sage-bright);
+      text-align: right;
+    }
+
+    .tourn-ans-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background-color: #203128;
+      color: #a4d9b8;
+    }
+
+    .tourn-ans-badge.miss {
+      background-color: #2f1d1c;
+      color: #e69d99;
+    }
+
+    .tourn-ans-badge.wait {
+      background-color: #23231e;
+      color: var(--text-dim);
+    }
+
+    .tourn-admin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .tourn-admin-panel {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .tourn-flag-preview {
+      width: 100%;
+      max-height: 112px;
+      object-fit: contain;
+      border-radius: 10px;
+      margin: 8px 0;
+      display: block;
+    }
+
+    .tourn-admin-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .tourn-admin-actions .primary-btn,
+    .tourn-admin-actions .secondary-btn {
+      flex: 1;
+      height: 44px;
+      font-size: 13.5px;
+      border-radius: 12px;
+    }
+
+    .tourn-mode-badge.soon {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 680px) {
+      .tourn-admin-grid {
+        grid-template-columns: 1fr;
+      }
+      .tourn-players-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
@@ -2465,6 +2895,10 @@
       </div>
 
       <div class="start-actions">
+        <button type="button" class="tourn-live-btn hidden" id="open-tourn-btn">
+          <span class="pulse-dot ready"></span>
+          <span id="open-tourn-label">🏆 Canlı Turnuva · Katıl</span>
+        </button>
         <button type="button" class="primary-btn" id="start-btn">Oyunu Başlat</button>
         <button type="button" class="hub-secondary-btn" id="open-vs-btn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2634,6 +3068,8 @@
         <span class="vs-mode-tag" id="vs-mode-pill">İlk Bilen</span>
         <div class="vs-p-card" id="vs-p2-card"></div>
       </div>
+
+      <div class="tourn-topbar hidden" id="tourn-topbar"></div>
 
       <div class="stage-card" id="stage-card">
         <div class="flag-wrap">
@@ -2821,6 +3257,194 @@
           </button>
         </div>
         <button type="button" class="primary-btn hidden" id="practice-mistakes-btn">Hatalı Bayrakları Çalış</button>
+      </div>
+    </section>
+
+    <!-- TOURNAMENT JOIN SCREEN -->
+    <section id="tourn-join-screen" class="hidden">
+      <div class="start-header">
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span>Canlı Turnuva</span>
+        </div>
+        <button type="button" class="home-btn" id="tourn-join-back-btn" title="Ana Menü">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+      </div>
+
+      <h2 class="start-title" id="tourn-join-title">Canlı Bayrak Turnuvası</h2>
+      <p class="start-sub" id="tourn-join-sub">Takma adını yaz ve canlı turnuvaya katıl.</p>
+
+      <form id="tourn-join-form">
+        <input
+          type="text"
+          id="tourn-nick-input"
+          class="tourn-nick-input tourn-text-input"
+          maxlength="18"
+          autocomplete="off"
+          placeholder="Takma adın (Nick)..."
+        />
+        <button type="submit" class="primary-btn" id="tourn-join-submit-btn">Turnuvaya Katıl</button>
+      </form>
+
+      <div class="vs-error-line" id="tourn-join-error"></div>
+    </section>
+
+    <!-- TOURNAMENT LOBBY SCREEN -->
+    <section id="tourn-lobby-screen" class="hidden">
+      <div class="start-header">
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span>Turnuva Lobisi</span>
+        </div>
+        <button type="button" class="reset-btn" id="tourn-leave-btn">Çık</button>
+      </div>
+
+      <h2 class="start-title" id="tourn-lobby-title">Canlı Turnuva</h2>
+      <div class="tourn-lobby-meta" id="tourn-lobby-meta"></div>
+
+      <div class="section-label" id="tourn-lobby-count">Katılımcılar (0)</div>
+      <div class="tourn-players-grid" id="tourn-lobby-players"></div>
+
+      <div class="guest-wait-bar" id="tourn-lobby-wait">Turnuvanın başlatılması bekleniyor...</div>
+    </section>
+
+    <!-- TOURNAMENT LIVE LEADERBOARD / FINISH SCREEN -->
+    <section id="tourn-board-screen" class="hidden">
+      <div class="start-header">
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span id="tourn-board-badge">Canlı Sıralama</span>
+        </div>
+        <button type="button" class="reset-btn" id="tourn-board-leave-btn">Çık</button>
+      </div>
+
+      <div class="tourn-board-reveal hidden" id="tourn-board-reveal"></div>
+      <div class="tourn-board-delta hidden" id="tourn-board-my-delta"></div>
+
+      <div class="tourn-countdown-wrap hidden" id="tourn-board-countdown-wrap">
+        <div class="tourn-countdown-label" id="tourn-board-countdown">Sonraki tur 5 sn içinde...</div>
+        <div class="tourn-countdown-track">
+          <div class="tourn-countdown-fill" id="tourn-board-bar"></div>
+        </div>
+      </div>
+
+      <div class="tourn-podium hidden" id="tourn-podium"></div>
+
+      <div class="section-label">Canlı Sıralama</div>
+      <div class="tourn-lb-list" id="tourn-lb-list"></div>
+
+      <button type="button" class="primary-btn hidden" id="tourn-board-home-btn">Ana Menüye Dön</button>
+    </section>
+
+    <!-- TOURNAMENT ADMIN PANEL (?admin=1) -->
+    <section id="tourn-admin-screen" class="hidden">
+      <div class="start-header">
+        <div class="header-left">
+          <button type="button" class="home-btn" id="tourn-admin-back-btn" title="Ana Menü">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <div class="brand-badge">
+            <span class="brand-dot"></span>
+            <span>Turnuva Yönetimi</span>
+          </div>
+        </div>
+        <button type="button" class="reset-btn hidden" id="tourn-admin-close-btn">Turnuvayı Kapat</button>
+      </div>
+
+      <div id="tourn-admin-lock">
+        <h2 class="start-title">Admin Girişi</h2>
+        <p class="start-sub">Turnuvayı başlatmak ve canlı tabloyu yönetmek için PIN gir.</p>
+        <form id="tourn-pin-form">
+          <input
+            type="password"
+            id="tourn-pin-input"
+            class="tourn-nick-input tourn-text-input"
+            inputmode="numeric"
+            maxlength="12"
+            autocomplete="off"
+            placeholder="Admin PIN..."
+          />
+          <button type="submit" class="primary-btn">Paneli Aç</button>
+        </form>
+        <div class="vs-error-line" id="tourn-pin-error"></div>
+      </div>
+
+      <div id="tourn-admin-setup" class="hidden">
+        <h2 class="start-title">Yeni Canlı Turnuva</h2>
+        <p class="start-sub">Turnuva açıldığında ana sayfada tüm oyunculara katılma butonu görünür.</p>
+
+        <div class="section-label">Turnuva Başlığı</div>
+        <input
+          type="text"
+          id="tourn-title-input"
+          class="tourn-nick-input tourn-text-input"
+          maxlength="36"
+          value="Canlı Bayrak Turnuvası"
+          placeholder="Turnuva adı..."
+        />
+
+        <div class="lobby-rules">
+          <div class="rule-row">
+            <span class="rule-label">Mod</span>
+            <div class="rule-pills">
+              <button type="button" class="rule-pill active">Kahoot (Toplu)</button>
+              <button type="button" class="rule-pill tourn-mode-badge soon" disabled>1v1 Arena (Yakında)</button>
+            </div>
+          </div>
+          <div class="rule-row">
+            <span class="rule-label">Zorluk</span>
+            <div class="rule-pills">
+              <button type="button" class="rule-pill active" data-tourn-diff="easy">Kolay</button>
+              <button type="button" class="rule-pill" data-tourn-diff="medium">Orta</button>
+              <button type="button" class="rule-pill" data-tourn-diff="hard">Zor</button>
+            </div>
+          </div>
+          <div class="rule-row">
+            <span class="rule-label">Tur</span>
+            <div class="rule-pills">
+              <button type="button" class="rule-pill" data-tourn-rounds="5">5 Tur</button>
+              <button type="button" class="rule-pill active" data-tourn-rounds="10">10 Tur</button>
+              <button type="button" class="rule-pill" data-tourn-rounds="15">15 Tur</button>
+              <button type="button" class="rule-pill" data-tourn-rounds="20">20 Tur</button>
+            </div>
+          </div>
+          <div class="rule-desc">Her tur sonrası canlı sıralama 5 sn otomatik akar; geç katılanlar kaldığı turdan girebilir.</div>
+        </div>
+
+        <button type="button" class="primary-btn" id="tourn-open-btn">Turnuvayı Aç (Lobiyi Başlat)</button>
+      </div>
+
+      <div id="tourn-admin-live" class="hidden">
+        <div class="lobby-code-card" style="margin-bottom: 10px;">
+          <div class="lobby-code-top">
+            <div class="lobby-status-line" id="tourn-admin-status">
+              <span class="pulse-dot ready"></span>
+              <span>Turnuva lobisi açık</span>
+            </div>
+            <button type="button" class="copy-link-pill" id="tourn-copy-invite-btn">Turnuva Linkini Kopyala</button>
+          </div>
+          <div class="tourn-admin-actions">
+            <button type="button" class="primary-btn" id="tourn-start-btn" disabled>En Az 1 Oyuncu Bekleniyor</button>
+            <button type="button" class="secondary-btn hidden" id="tourn-skip-board-btn">Turu / Tabloyu Geç</button>
+            <button type="button" class="primary-btn hidden" id="tourn-reopen-btn">Yeni Turnuva Kur</button>
+          </div>
+        </div>
+
+        <div class="tourn-admin-grid">
+          <div class="tourn-admin-panel" id="tourn-admin-round-box">
+            <div class="section-label">Canlı Tur Takibi</div>
+            <div class="empty-state" style="padding: 18px 8px;">Turnuva başladığında o anki bayrak, süre ve yanıt sayısı burada canlı görünür.</div>
+          </div>
+          <div class="tourn-admin-panel">
+            <div class="section-label" id="tourn-admin-players-title">Katılımcılar &amp; Sıralama (0)</div>
+            <div class="tourn-lb-list" id="tourn-admin-players-list" style="margin-bottom: 0; max-height: 290px;"></div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -3043,6 +3667,10 @@
     const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const VS_SYNC_LEAD_MS = 350;
     const VS_DUEL_WINDOW_MS = 400;
+    const TOURN_ADMIN_PIN = "1923";
+    const TOURN_ADMIN_AUTH_KEY = "bayrak_tourn_admin_v1";
+    const TOURN_NICK_KEY = "bayrak_tourn_nick_v1";
+    const TOURN_LEADERBOARD_SEC = 5;
     const VS_MODE_INFO = {
       duel: {
         label: "İlk Bilen",
@@ -3183,11 +3811,29 @@
         lastChatMs: 0,
         connectedRef: null,
         connectedCb: null
+      },
+      tourn: {
+        data: null,
+        joined: false,
+        isAdminUnlocked: false,
+        renderedRoundKey: null,
+        myAnsweredRound: null,
+        revealTimer: null,
+        boardRafId: null,
+        adminRoundTimer: null,
+        adminBoardTimer: null,
+        adminTimerKey: null,
+        adminBoardKey: null,
+        connectedRef: null,
+        connectedCb: null,
+        setupDiff: "easy",
+        setupRounds: 10
       }
     };
 
     const $ = (id) => document.getElementById(id);
 
+    const gameCard = document.querySelector(".game-card");
     const startScreen = $("start-screen");
     const vsMenuScreen = $("vs-menu-screen");
     const vsJoinScreen = $("vs-join-screen");
@@ -3196,9 +3842,14 @@
     const endScreen = $("end-screen");
     const vsEndScreen = $("vs-end-screen");
     const statsScreen = $("stats-screen");
+    const tournJoinScreen = $("tourn-join-screen");
+    const tournLobbyScreen = $("tourn-lobby-screen");
+    const tournBoardScreen = $("tourn-board-screen");
+    const tournAdminScreen = $("tourn-admin-screen");
     const bestBadge = $("best-badge");
     const startMissedPill = $("start-missed-pill");
     const vsScoreboard = $("vs-scoreboard");
+    const tournTopbar = $("tourn-topbar");
 
     const roundLabel = $("round-label");
     const progressCircles = $("progress-circles");
@@ -3421,6 +4072,13 @@
       endScreen.classList.toggle("hidden", name !== "end");
       vsEndScreen.classList.toggle("hidden", name !== "vs-end");
       statsScreen.classList.toggle("hidden", name !== "stats");
+      tournJoinScreen.classList.toggle("hidden", name !== "tourn-join");
+      tournLobbyScreen.classList.toggle("hidden", name !== "tourn-lobby");
+      tournBoardScreen.classList.toggle("hidden", name !== "tourn-board");
+      tournAdminScreen.classList.toggle("hidden", name !== "tourn-admin");
+      if (gameCard) {
+        gameCard.classList.toggle("wide-mode", name === "tourn-admin");
+      }
       syncKeyboardViewport();
     }
 
@@ -3610,6 +4268,8 @@
     $("home-btn").addEventListener("click", () => {
       if (state.mode === "vs") {
         leaveVsRoom(true);
+      } else if (state.mode === "tournament") {
+        leaveTournament(true);
       } else {
         clearTimers();
         guessInput.blur();
@@ -3672,6 +4332,7 @@
       state.mode = "solo";
       state.isPractice = false;
       vsScoreboard.classList.add("hidden");
+      tournTopbar.classList.add("hidden");
       const cfg = DIFFICULTY_CONFIG[state.difficulty];
       const pool = COUNTRIES.filter((c) => c.tier <= cfg.maxTier);
       const shuffled = shuffleEqual(pool);
@@ -3694,6 +4355,7 @@
       state.mode = "solo";
       state.isPractice = true;
       vsScoreboard.classList.add("hidden");
+      tournTopbar.classList.add("hidden");
       state.deck = shuffleEqual(missedCountries);
       state.roundIdx = 0;
       state.results = new Array(state.deck.length).fill(null);
@@ -3862,6 +4524,12 @@
           <span>·</span>
           <button type="button" class="skip-link" id="skip-btn">Pas geç</button>
         `;
+      } else if (state.mode === "tournament") {
+        statusLine.innerHTML = `
+          <span>Hızlı bil, yüksek puan al</span>
+          <span>·</span>
+          <button type="button" class="skip-link" id="skip-btn">Pas geç</button>
+        `;
       } else if (isChoiceMode()) {
         statusLine.innerHTML = `
           <span>Doğru ülkeyi seç</span>
@@ -3880,6 +4548,8 @@
       skipBtn.addEventListener("click", () => {
         if (state.mode === "vs") {
           submitVsKahootMiss();
+        } else if (state.mode === "tournament") {
+          submitTournMiss(true);
         } else {
           resolveMissed(true);
         }
@@ -3940,7 +4610,9 @@
 
       const diffKey = state.mode === "vs" && state.vs.roomData && state.vs.roomData.settings
         ? state.vs.roomData.settings.difficulty
-        : state.difficulty;
+        : (state.mode === "tournament" && state.tourn.data && state.tourn.data.settings
+          ? state.tourn.data.settings.difficulty
+          : state.difficulty);
       const cfg = DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.easy;
       const totalMs = cfg.durationSec * 1000;
       const elapsedMs = Math.max(0, now - state.roundStartMs);
@@ -3964,6 +4636,8 @@
       if (remainingRatio <= 0) {
         if (state.mode === "vs") {
           handleVsRoundTimeout();
+        } else if (state.mode === "tournament") {
+          submitTournMiss(false);
         } else {
           resolveMissed(false);
         }
@@ -5488,6 +6162,7 @@
         state.vs.startingMatch = false;
         state.mode = "vs";
         syncChoiceTheme();
+        tournTopbar.classList.add("hidden");
         vsScoreboard.classList.remove("hidden");
         if (state.screen !== "game") {
           showScreen("game");
@@ -6084,6 +6759,964 @@
     }
 
     // =========================================================================
+    // LIVE KAHOOT TOURNAMENT & ADMIN PANEL (?admin=1)
+    // =========================================================================
+    function clearTournPlayerTimers() {
+      if (state.tourn.revealTimer !== null) {
+        clearTimeout(state.tourn.revealTimer);
+        state.tourn.revealTimer = null;
+      }
+      if (state.tourn.boardRafId !== null) {
+        cancelAnimationFrame(state.tourn.boardRafId);
+        state.tourn.boardRafId = null;
+      }
+    }
+
+    function clearTournAdminTimers() {
+      if (state.tourn.adminRoundTimer !== null) {
+        clearTimeout(state.tourn.adminRoundTimer);
+        state.tourn.adminRoundTimer = null;
+      }
+      if (state.tourn.adminBoardTimer !== null) {
+        clearTimeout(state.tourn.adminBoardTimer);
+        state.tourn.adminBoardTimer = null;
+      }
+      state.tourn.adminTimerKey = null;
+      state.tourn.adminBoardKey = null;
+    }
+
+    function detachTournConnectedListener() {
+      if (state.tourn.connectedRef && state.tourn.connectedCb) {
+        try {
+          state.tourn.connectedRef.off("value", state.tourn.connectedCb);
+        } catch {}
+      }
+      state.tourn.connectedRef = null;
+      state.tourn.connectedCb = null;
+    }
+
+    function getSortedTournStandings(tourn) {
+      const players = (tourn && tourn.players) || {};
+      const list = Object.keys(players).map((id) => ({
+        id,
+        ...(players[id] || {})
+      }));
+      list.sort((a, b) => {
+        const sDiff = (b.score || 0) - (a.score || 0);
+        if (sDiff !== 0) return sDiff;
+        const cDiff = (b.correctCount || 0) - (a.correctCount || 0);
+        if (cDiff !== 0) return cDiff;
+        const aTime = a.totalTimeMs || 999999999;
+        const bTime = b.totalTimeMs || 999999999;
+        if (aTime !== bTime) return aTime - bTime;
+        return (a.joinedAt || 0) - (b.joinedAt || 0);
+      });
+      return list;
+    }
+
+    function restoreTournPresence(tourn) {
+      if (!fbDb || !tourn || !tourn.players || !state.tourn.joined) return;
+      const prof = loadProfile();
+      const me = tourn.players[prof.id];
+      if (!me) return;
+      const myRef = fbDb.ref(`tournament/active/players/${prof.id}`);
+      try {
+        myRef.onDisconnect().update({ connected: false });
+      } catch {}
+      if (me.connected === false) {
+        myRef.update({ connected: true }).catch(() => {});
+      }
+    }
+
+    function attachTournPresence() {
+      if (!fbDb) return;
+      detachTournConnectedListener();
+      const prof = loadProfile();
+      state.tourn.connectedRef = fbDb.ref(".info/connected");
+      state.tourn.connectedCb = (snap) => {
+        if (snap.val() !== true || !state.tourn.joined) return;
+        const myRef = fbDb.ref(`tournament/active/players/${prof.id}`);
+        myRef.onDisconnect().update({ connected: false }).then(() => {
+          const cur = state.tourn.data;
+          if (cur && cur.players && cur.players[prof.id] && cur.players[prof.id].connected === false) {
+            myRef.update({ connected: true }).catch(() => {});
+          }
+        }).catch(() => {});
+      };
+      state.tourn.connectedRef.on("value", state.tourn.connectedCb);
+    }
+
+    function leaveTournament(returnHome = true) {
+      const prof = loadProfile();
+      const wasJoined = state.tourn.joined;
+      const t = state.tourn.data;
+      clearTimers();
+      clearTournPlayerTimers();
+      detachTournConnectedListener();
+      state.tourn.joined = false;
+      state.tourn.renderedRoundKey = null;
+      state.tourn.myAnsweredRound = null;
+      state.mode = "solo";
+      tournTopbar.classList.add("hidden");
+      flagImg.style.visibility = "";
+      guessInput.blur();
+
+      if (fbDb && wasJoined) {
+        const myRef = fbDb.ref(`tournament/active/players/${prof.id}`);
+        try { myRef.onDisconnect().cancel(); } catch {}
+        if (t && t.status === "lobby") {
+          myRef.remove().catch(() => {});
+        } else if (t) {
+          myRef.update({ connected: false }).catch(() => {});
+        }
+      }
+
+      if (returnHome) {
+        updateStartBestBadge();
+        showScreen("start");
+      }
+    }
+
+    function renderTournTopbar(tourn) {
+      const prof = loadProfile();
+      const standings = getSortedTournStandings(tourn);
+      const idx = standings.findIndex((p) => p.id === prof.id);
+      const myScore = idx >= 0 ? (standings[idx].score || 0) : 0;
+      const myRank = idx >= 0 ? `${idx + 1}/${standings.length}` : `—/${standings.length}`;
+      const match = (tourn && tourn.match) || {};
+      const rIdx = match.roundIdx || 0;
+      const roundAns = match.answers && match.answers[rIdx] ? match.answers[rIdx] : {};
+      const ansCount = Object.keys(roundAns).length;
+      const totalPlayers = standings.filter((p) => p.connected !== false).length || standings.length;
+
+      tournTopbar.innerHTML = `
+        <div class="tourn-top-cell">
+          <div class="tourn-top-val">${myRank}</div>
+          <div class="tourn-top-label">Sıran</div>
+        </div>
+        <div class="tourn-top-cell">
+          <div class="tourn-top-val">${myScore}</div>
+          <div class="tourn-top-label">Puanın</div>
+        </div>
+        <div class="tourn-top-cell">
+          <div class="tourn-top-val">${ansCount}/${totalPlayers}</div>
+          <div class="tourn-top-label">Yanıt</div>
+        </div>
+      `;
+    }
+
+    function renderTournLobby(tourn) {
+      const prof = loadProfile();
+      const settings = tourn.settings || { difficulty: "easy", rounds: 10 };
+      const diffLabel = (DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy).label;
+      $("tourn-lobby-title").textContent = tourn.title || "Canlı Bayrak Turnuvası";
+      $("tourn-lobby-meta").innerHTML = `
+        <span class="tourn-meta-pill">Kahoot (Toplu)</span>
+        <span class="tourn-meta-pill">${diffLabel}</span>
+        <span class="tourn-meta-pill">${settings.rounds || 10} Tur</span>
+      `;
+      const players = (tourn && tourn.players) || {};
+      const list = Object.keys(players)
+        .map((id) => ({ id, ...(players[id] || {}) }))
+        .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+      $("tourn-lobby-count").textContent = `Katılımcılar (${list.length})`;
+      $("tourn-lobby-players").innerHTML = list.length
+        ? list.map((p) => `
+          <div class="tourn-player-chip${p.id === prof.id ? " me" : ""}${p.connected === false ? " off" : ""}">
+            <span class="tourn-player-name">${escapeHtml(p.nick || "Oyuncu")}${p.id === prof.id ? " (Sen)" : ""}</span>
+          </div>
+        `).join("")
+        : `<div class="empty-state" style="grid-column: 1 / -1; padding: 14px;">Henüz kimse katılmadı...</div>`;
+    }
+
+    function renderTournBoard(tourn, isFinished) {
+      const prof = loadProfile();
+      const standings = getSortedTournStandings(tourn);
+      const match = (tourn && tourn.match) || {};
+      const deckCodes = Array.isArray(match.deck) ? match.deck : [];
+      const rIdx = match.roundIdx || 0;
+      const totalRounds = deckCodes.length || ((tourn.settings && tourn.settings.rounds) || 10);
+
+      $("tourn-board-badge").textContent = isFinished
+        ? "Turnuva Bitti!"
+        : `Canlı Sıralama · ${rIdx + 1}/${totalRounds}`;
+      $("tourn-board-leave-btn").classList.toggle("hidden", isFinished);
+      $("tourn-board-home-btn").classList.toggle("hidden", !isFinished);
+
+      // Reveal card for last round
+      const revealEl = $("tourn-board-reveal");
+      const deltaEl = $("tourn-board-my-delta");
+      const lastCode = deckCodes[rIdx];
+      const lastCountry = lastCode ? COUNTRY_BY_CODE[lastCode] : null;
+      if (!isFinished && lastCountry) {
+        revealEl.classList.remove("hidden");
+        revealEl.innerHTML = `
+          <div class="tourn-reveal-left">
+            <img class="tourn-reveal-flag" src="${getFlagSrc(lastCountry.code)}" alt="${escapeHtml(lastCountry.name)}" />
+            <div>
+              <div class="tourn-reveal-country">${escapeHtml(lastCountry.name)}</div>
+              <div class="tourn-reveal-sub">${escapeHtml(lastCountry.capital)} · ${escapeHtml(lastCountry.continent)}</div>
+            </div>
+          </div>
+          <span class="tourn-meta-pill">${rIdx + 1}/${totalRounds}</span>
+        `;
+        const roundAns = (match.answers && match.answers[rIdx]) || {};
+        const myAns = roundAns[prof.id];
+        deltaEl.classList.remove("hidden");
+        if (myAns && myAns.correct) {
+          deltaEl.className = "tourn-board-delta ok";
+          deltaEl.textContent = `Bu tur: +${myAns.points} puan (${formatSn(myAns.timeSec || 0.1)} sn)`;
+        } else {
+          deltaEl.className = "tourn-board-delta";
+          deltaEl.textContent = "Bu tur: 0 puan";
+        }
+      } else {
+        revealEl.classList.add("hidden");
+        deltaEl.classList.add("hidden");
+      }
+
+      // Countdown bar (5s auto advance)
+      const cdWrap = $("tourn-board-countdown-wrap");
+      if (!isFinished && match.leaderboardUntil) {
+        cdWrap.classList.remove("hidden");
+        const startLoop = () => {
+          if (state.tourn.boardRafId !== null) cancelAnimationFrame(state.tourn.boardRafId);
+          const tick = () => {
+            const cur = state.tourn.data;
+            if (!cur || cur.status !== "leaderboard" || state.screen !== "tourn-board") return;
+            const until = (cur.match && cur.match.leaderboardUntil) || getServerNow();
+            const remMs = Math.max(0, until - getServerNow());
+            const secLeft = Math.ceil(remMs / 1000);
+            const isLast = (rIdx + 1) >= totalRounds;
+            $("tourn-board-countdown").textContent = isLast
+              ? `Final tablosu ${secLeft} sn içinde...`
+              : `Sonraki tur ${secLeft} sn içinde...`;
+            const pct = Math.max(0, Math.min(100, (remMs / (TOURN_LEADERBOARD_SEC * 1000)) * 100));
+            $("tourn-board-bar").style.width = `${pct.toFixed(1)}%`;
+            if (remMs > 0) {
+              state.tourn.boardRafId = requestAnimationFrame(tick);
+            }
+          };
+          state.tourn.boardRafId = requestAnimationFrame(tick);
+        };
+        startLoop();
+      } else {
+        cdWrap.classList.add("hidden");
+        if (state.tourn.boardRafId !== null) {
+          cancelAnimationFrame(state.tourn.boardRafId);
+          state.tourn.boardRafId = null;
+        }
+      }
+
+      // Podium on finish
+      const podiumEl = $("tourn-podium");
+      if (isFinished && standings.length > 0) {
+        podiumEl.classList.remove("hidden");
+        const medals = ["🥇", "🥈", "🥉"];
+        podiumEl.innerHTML = standings.slice(0, 3).map((p, i) => `
+          <div class="tourn-podium-card${i === 0 ? " p1" : ""}">
+            <div class="tourn-podium-medal">${medals[i]}</div>
+            <div class="tourn-podium-name">${escapeHtml(p.nick || "Oyuncu")}</div>
+            <div class="tourn-podium-pts">${p.score || 0} puan</div>
+          </div>
+        `).join("");
+      } else {
+        podiumEl.classList.add("hidden");
+      }
+
+      // Full leaderboard
+      $("tourn-lb-list").innerHTML = standings.map((p, idx) => {
+        const rank = idx + 1;
+        const rankCls = rank <= 3 ? ` rank-${rank}` : "";
+        const avgTxt = p.correctCount > 0 && p.totalTimeMs
+          ? ` · Ort. ${formatSn((p.totalTimeMs / 1000) / p.correctCount)} sn`
+          : "";
+        return `
+          <div class="tourn-lb-row${p.id === prof.id ? " me" : ""}${rankCls}">
+            <div class="tourn-lb-left">
+              <span class="tourn-lb-rank">${rank}</span>
+              <div>
+                <div class="tourn-lb-name">${escapeHtml(p.nick || "Oyuncu")}${p.id === prof.id ? " (Sen)" : ""}</div>
+                <div class="tourn-lb-meta">${p.correctCount || 0} doğru${avgTxt}</div>
+              </div>
+            </div>
+            <div class="tourn-lb-right">
+              <div class="tourn-lb-score">${p.score || 0}</div>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div class="empty-state">Katılımcı yok.</div>`;
+    }
+
+    async function joinTournament(rawNick) {
+      const nick = String(rawNick || "").trim().slice(0, 18);
+      const errEl = $("tourn-join-error");
+      errEl.textContent = "";
+      if (nick.length < 2) {
+        errEl.textContent = "En az 2 harfli bir takma ad yaz.";
+        return;
+      }
+      if (!initFirebase()) {
+        errEl.textContent = "Bağlantı kurulamadı. İnternetini kontrol et.";
+        return;
+      }
+      try { localStorage.setItem(TOURN_NICK_KEY, nick); } catch {}
+      const btn = $("tourn-join-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Katılınıyor...";
+
+      try {
+        const snap = await fbDb.ref("tournament/active").once("value");
+        const t = snap.val();
+        if (!t) {
+          errEl.textContent = "Şu an açık bir canlı turnuva yok.";
+          return;
+        }
+        const prof = loadProfile();
+        const myRef = fbDb.ref(`tournament/active/players/${prof.id}`);
+        const existing = t.players && t.players[prof.id] ? t.players[prof.id] : null;
+        await myRef.set({
+          nick,
+          score: existing ? (existing.score || 0) : 0,
+          correctCount: existing ? (existing.correctCount || 0) : 0,
+          totalTimeMs: existing ? (existing.totalTimeMs || 0) : 0,
+          connected: true,
+          joinedAt: existing && existing.joinedAt ? existing.joinedAt : firebase.database.ServerValue.TIMESTAMP
+        });
+        state.tourn.joined = true;
+        state.tourn.renderedRoundKey = null;
+        state.tourn.myAnsweredRound = null;
+        attachTournPresence();
+        const latestSnap = await fbDb.ref("tournament/active").once("value");
+        if (latestSnap.val()) {
+          handleTournamentSnapshot(latestSnap.val());
+        }
+      } catch (err) {
+        errEl.textContent = (err && err.code === "PERMISSION_DENIED")
+          ? "Firebase yazma izni kapalı."
+          : "Turnuvaya katılırken hata oluştu.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Turnuvaya Katıl";
+      }
+    }
+
+    async function submitTournGuessCorrect() {
+      const t = state.tourn.data;
+      if (!fbDb || !t || !t.match || state.roundState !== "playing") return;
+      const prof = loadProfile();
+      const rIdx = t.match.roundIdx || 0;
+      if (state.tourn.myAnsweredRound === rIdx) return;
+      state.tourn.myAnsweredRound = rIdx;
+      state.roundState = "resolved";
+      clearTimers();
+
+      const settings = t.settings || { difficulty: "easy" };
+      const cfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy;
+      const totalMs = cfg.durationSec * 1000;
+      const elapsedMs = Math.min(totalMs, Math.max(50, Math.round(performance.now() - state.roundStartMs)));
+      const elapsedSec = elapsedMs / 1000;
+      const remainingRatio = Math.max(0, Math.min(1, 1 - elapsedMs / totalMs));
+      const points = Math.round(500 + 500 * remainingRatio);
+      const country = state.deck[rIdx];
+
+      state.lockedInputValue = country.name;
+      guessInput.value = country.name;
+      stageCard.className = "stage-card state-correct";
+      inputBox.className = "input-box locked-ok";
+      timerFill.style.backgroundColor = "var(--sage-bright)";
+      stageInfo.innerHTML = `
+        <div class="reveal-title"><span>${escapeHtml(country.name)}</span></div>
+        <div class="reveal-sub">Başkent: ${escapeHtml(country.capital)} · ${escapeHtml(country.continent)}</div>
+      `;
+      statusLine.className = "status-line ok";
+      statusLine.textContent = `+${points} puan (${formatSn(elapsedSec)} sn) · Sıralama bekleniyor...`;
+
+      try {
+        await fbDb.ref(`tournament/active/match/answers/${rIdx}/${prof.id}`).set({
+          correct: true,
+          points,
+          timeSec: elapsedSec,
+          timeMs: elapsedMs
+        });
+        await fbDb.ref(`tournament/active/players/${prof.id}`).transaction((p) => {
+          if (!p) return p;
+          p.score = (p.score || 0) + points;
+          p.correctCount = (p.correctCount || 0) + 1;
+          p.totalTimeMs = (p.totalTimeMs || 0) + elapsedMs;
+          return p;
+        });
+      } catch {}
+    }
+
+    async function submitTournMiss(skipped = true) {
+      const t = state.tourn.data;
+      if (!fbDb || !t || !t.match || state.roundState !== "playing") return;
+      const prof = loadProfile();
+      const rIdx = t.match.roundIdx || 0;
+      if (state.tourn.myAnsweredRound === rIdx) return;
+      state.tourn.myAnsweredRound = rIdx;
+      state.roundState = "resolved";
+      clearTimers();
+
+      const country = state.deck[rIdx];
+      state.lockedInputValue = guessInput.value;
+      stageCard.className = "stage-card state-missed";
+      inputBox.className = "input-box locked-miss";
+      if (!skipped) {
+        timerFill.style.width = "0%";
+      }
+      stageInfo.innerHTML = `
+        <div class="reveal-title"><span>${escapeHtml(country.name)}</span></div>
+        <div class="reveal-sub">Başkent: ${escapeHtml(country.capital)} · ${escapeHtml(country.continent)}</div>
+      `;
+      statusLine.className = "status-line miss";
+      statusLine.textContent = skipped ? "Pas geçildi (0 puan)" : "Süre doldu (0 puan)";
+
+      try {
+        await fbDb.ref(`tournament/active/match/answers/${rIdx}/${prof.id}`).set({
+          correct: false,
+          points: 0,
+          timeSec: null
+        });
+      } catch {}
+    }
+
+    // --- Admin Controls & Authoritative Timer Driver ---
+    function unlockTournAdmin() {
+      state.tourn.isAdminUnlocked = true;
+      try { sessionStorage.setItem(TOURN_ADMIN_AUTH_KEY, "1"); } catch {}
+      $("tourn-admin-lock").classList.add("hidden");
+      renderAdminTournament(state.tourn.data);
+    }
+
+    function openTournament() {
+      if (!state.tourn.isAdminUnlocked || !initFirebase()) return;
+      const title = String($("tourn-title-input").value || "").trim() || "Canlı Bayrak Turnuvası";
+      const diff = state.tourn.setupDiff || "easy";
+      const rounds = state.tourn.setupRounds || 10;
+      clearTournAdminTimers();
+      fbDb.ref("tournament/active").set({
+        title,
+        status: "lobby",
+        createdAt: firebase.database.ServerValue.TIMESTAMP,
+        settings: { mode: "kahoot", difficulty: diff, rounds },
+        players: null,
+        match: null
+      }).catch(() => {});
+    }
+
+    function startTournamentMatch() {
+      const t = state.tourn.data;
+      if (!state.tourn.isAdminUnlocked || !fbDb || !t || t.status !== "lobby") return;
+      const settings = t.settings || { difficulty: "easy", rounds: 10 };
+      const cfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy;
+      const pool = COUNTRIES.filter((c) => c.tier <= cfg.maxTier);
+      const count = Math.min(Number(settings.rounds) || 10, pool.length);
+      const deck = shuffleEqual(pool).slice(0, count).map((c) => c.code);
+
+      const updates = {
+        status: "playing",
+        match: {
+          deck,
+          roundIdx: 0,
+          roundStartedAt: Math.round(getServerNow() + VS_SYNC_LEAD_MS),
+          answers: null,
+          leaderboardUntil: null
+        }
+      };
+      const players = t.players || {};
+      Object.keys(players).forEach((pid) => {
+        updates[`players/${pid}/score`] = 0;
+        updates[`players/${pid}/correctCount`] = 0;
+        updates[`players/${pid}/totalTimeMs`] = 0;
+      });
+      clearTournAdminTimers();
+      fbDb.ref("tournament/active").update(updates).catch(() => {});
+    }
+
+    function adminMoveToLeaderboard(roundIdx) {
+      if (!state.tourn.isAdminUnlocked || !fbDb) return;
+      clearTournAdminTimers();
+      fbDb.ref("tournament/active").transaction((cur) => {
+        if (!cur || cur.status !== "playing" || !cur.match || (cur.match.roundIdx || 0) !== roundIdx) {
+          return;
+        }
+        cur.status = "leaderboard";
+        cur.match.leaderboardUntil = Math.round(getServerNow() + TOURN_LEADERBOARD_SEC * 1000);
+        return cur;
+      }).catch(() => {});
+    }
+
+    function adminAdvanceTournamentRound(expectedRoundIdx) {
+      if (!state.tourn.isAdminUnlocked || !fbDb) return;
+      clearTournAdminTimers();
+      fbDb.ref("tournament/active").transaction((cur) => {
+        if (!cur || cur.status !== "leaderboard" || !cur.match || (cur.match.roundIdx || 0) !== expectedRoundIdx) {
+          return;
+        }
+        const deckLen = Array.isArray(cur.match.deck) ? cur.match.deck.length : 0;
+        const nextIdx = expectedRoundIdx + 1;
+        if (nextIdx < deckLen) {
+          cur.status = "playing";
+          cur.match.roundIdx = nextIdx;
+          cur.match.roundStartedAt = Math.round(getServerNow() + VS_SYNC_LEAD_MS);
+          cur.match.leaderboardUntil = null;
+        } else {
+          cur.status = "finished";
+          cur.match.leaderboardUntil = null;
+        }
+        return cur;
+      }).catch(() => {});
+    }
+
+    function adminKickPlayer(playerId) {
+      if (!state.tourn.isAdminUnlocked || !fbDb || !playerId) return;
+      fbDb.ref(`tournament/active/players/${playerId}`).remove().catch(() => {});
+    }
+
+    function closeTournament() {
+      if (!state.tourn.isAdminUnlocked || !fbDb) return;
+      clearTournAdminTimers();
+      fbDb.ref("tournament/active").remove().catch(() => {});
+    }
+
+    function driveTournamentAdminTimers(tourn) {
+      if (!state.tourn.isAdminUnlocked || !tourn) {
+        clearTournAdminTimers();
+        return;
+      }
+      if (tourn.status === "playing" && tourn.match) {
+        const rIdx = tourn.match.roundIdx || 0;
+        const roundKey = `p_${rIdx}_${tourn.match.roundStartedAt || 0}`;
+        const players = tourn.players || {};
+        const connectedIds = Object.keys(players).filter((id) => players[id] && players[id].connected !== false);
+        const roundAns = (tourn.match.answers && tourn.match.answers[rIdx]) || {};
+        const allAnswered = connectedIds.length > 0 && connectedIds.every((id) => Boolean(roundAns[id]));
+        if (allAnswered) {
+          adminMoveToLeaderboard(rIdx);
+          return;
+        }
+        if (state.tourn.adminTimerKey !== roundKey) {
+          clearTournAdminTimers();
+          state.tourn.adminTimerKey = roundKey;
+          const settings = tourn.settings || { difficulty: "easy" };
+          const cfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy;
+          const waitMs = Math.max(0, (tourn.match.roundStartedAt || getServerNow()) + cfg.durationSec * 1000 - getServerNow()) + 350;
+          state.tourn.adminRoundTimer = setTimeout(() => {
+            state.tourn.adminRoundTimer = null;
+            adminMoveToLeaderboard(rIdx);
+          }, waitMs);
+        }
+      } else if (tourn.status === "leaderboard" && tourn.match) {
+        const rIdx = tourn.match.roundIdx || 0;
+        const boardKey = `b_${rIdx}_${tourn.match.leaderboardUntil || 0}`;
+        if (state.tourn.adminBoardKey !== boardKey) {
+          clearTournAdminTimers();
+          state.tourn.adminBoardKey = boardKey;
+          const waitMs = Math.max(0, (tourn.match.leaderboardUntil || getServerNow()) - getServerNow()) + 80;
+          state.tourn.adminBoardTimer = setTimeout(() => {
+            state.tourn.adminBoardTimer = null;
+            adminAdvanceTournamentRound(rIdx);
+          }, waitMs);
+        }
+      } else {
+        clearTournAdminTimers();
+      }
+    }
+
+    function renderAdminTournament(tourn) {
+      if (!state.tourn.isAdminUnlocked) return;
+      const setupEl = $("tourn-admin-setup");
+      const liveEl = $("tourn-admin-live");
+      const closeBtn = $("tourn-admin-close-btn");
+
+      if (!tourn) {
+        setupEl.classList.remove("hidden");
+        liveEl.classList.add("hidden");
+        closeBtn.classList.add("hidden");
+        return;
+      }
+
+      setupEl.classList.add("hidden");
+      liveEl.classList.remove("hidden");
+      closeBtn.classList.remove("hidden");
+
+      const standings = getSortedTournStandings(tourn);
+      const settings = tourn.settings || { difficulty: "easy", rounds: 10 };
+      const diffLabel = (DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy).label;
+      const match = tourn.match || {};
+      const deckCodes = Array.isArray(match.deck) ? match.deck : [];
+      const totalRounds = deckCodes.length || settings.rounds || 10;
+      const rIdx = match.roundIdx || 0;
+
+      const statusEl = $("tourn-admin-status");
+      const startBtn = $("tourn-start-btn");
+      const skipBtn = $("tourn-skip-board-btn");
+      const reopenBtn = $("tourn-reopen-btn");
+
+      if (tourn.status === "lobby") {
+        statusEl.innerHTML = `<span class="pulse-dot ready"></span><span>Lobi Açık · ${escapeHtml(tourn.title || "Turnuva")} (${diffLabel} · ${totalRounds} Tur)</span>`;
+        startBtn.classList.remove("hidden");
+        startBtn.disabled = standings.length === 0;
+        startBtn.textContent = standings.length > 0 ? `Turnuvayı Başlat (${standings.length} kişi)` : "En Az 1 Oyuncu Bekleniyor";
+        skipBtn.classList.add("hidden");
+        reopenBtn.classList.add("hidden");
+      } else if (tourn.status === "playing") {
+        statusEl.innerHTML = `<span class="pulse-dot ready"></span><span>Canlı Oyun · ${rIdx + 1}/${totalRounds}. Tur</span>`;
+        startBtn.classList.add("hidden");
+        skipBtn.classList.remove("hidden");
+        skipBtn.textContent = "Turu Bitir (Tabloya Geç)";
+        reopenBtn.classList.add("hidden");
+      } else if (tourn.status === "leaderboard") {
+        statusEl.innerHTML = `<span class="pulse-dot"></span><span>Canlı Sıralama (${rIdx + 1}/${totalRounds}) · Oto akıyor</span>`;
+        startBtn.classList.add("hidden");
+        skipBtn.classList.remove("hidden");
+        skipBtn.textContent = (rIdx + 1) >= totalRounds ? "Finali Göster" : "Sonraki Tura Geç";
+        reopenBtn.classList.add("hidden");
+      } else {
+        statusEl.innerHTML = `<span class="pulse-dot ready"></span><span>Turnuva Tamamlandı!</span>`;
+        startBtn.classList.add("hidden");
+        skipBtn.classList.add("hidden");
+        reopenBtn.classList.remove("hidden");
+      }
+
+      // Live round preview card on Admin dashboard
+      const roundBox = $("tourn-admin-round-box");
+      const curCode = deckCodes[rIdx];
+      const curCountry = curCode ? COUNTRY_BY_CODE[curCode] : null;
+      const roundAns = (match.answers && match.answers[rIdx]) || {};
+      if ((tourn.status === "playing" || tourn.status === "leaderboard") && curCountry) {
+        const answeredCount = Object.keys(roundAns).length;
+        const connectedCount = standings.filter((p) => p.connected !== false).length || standings.length;
+        roundBox.innerHTML = `
+          <div class="section-label">Canlı Tur (${rIdx + 1}/${totalRounds})</div>
+          <img class="tourn-flag-preview" src="${getFlagSrc(curCountry.code)}" alt="${escapeHtml(curCountry.name)}" />
+          <div style="text-align:center; font-size:15px; font-weight:700; color:#fff;">${escapeHtml(curCountry.name)}</div>
+          <div style="text-align:center; font-size:12px; color:var(--text-muted); margin-top:2px;">${escapeHtml(curCountry.capital)} · Yanıt: ${answeredCount}/${connectedCount}</div>
+        `;
+      } else if (tourn.status === "finished" && standings[0]) {
+        roundBox.innerHTML = `
+          <div class="section-label">Şampiyon</div>
+          <div style="text-align:center; padding: 18px 8px;">
+            <div style="font-size:32px; margin-bottom:4px;">🏆</div>
+            <div style="font-size:18px; font-weight:700; color:#f6d57a;">${escapeHtml(standings[0].nick || "Oyuncu")}</div>
+            <div style="font-size:13px; color:var(--text-muted); margin-top:2px;">${standings[0].score || 0} puan · ${standings[0].correctCount || 0} doğru</div>
+          </div>
+        `;
+      } else {
+        roundBox.innerHTML = `
+          <div class="section-label">Canlı Tur Takibi</div>
+          <div class="empty-state" style="padding: 18px 8px;">Turnuva başladığında o anki bayrak ve yanıt durumu burada canlı görünür.</div>
+        `;
+      }
+
+      $("tourn-admin-players-title").textContent = `Katılımcılar & Sıralama (${standings.length})`;
+      $("tourn-admin-players-list").innerHTML = standings.map((p, idx) => {
+        const rank = idx + 1;
+        const ans = roundAns[p.id];
+        let ansBadge = "";
+        if (tourn.status === "playing" || tourn.status === "leaderboard") {
+          if (ans && ans.correct) {
+            ansBadge = `<span class="tourn-ans-badge">+${ans.points}</span>`;
+          } else if (ans) {
+            ansBadge = `<span class="tourn-ans-badge miss">0</span>`;
+          } else {
+            ansBadge = `<span class="tourn-ans-badge wait">...</span>`;
+          }
+        }
+        return `
+          <div class="tourn-lb-row${rank === 1 ? " rank-1" : ""}">
+            <div class="tourn-lb-left">
+              <span class="tourn-lb-rank">${rank}</span>
+              <div>
+                <div class="tourn-lb-name">${escapeHtml(p.nick || "Oyuncu")}${p.connected === false ? " · koptu" : ""}</div>
+                <div class="tourn-lb-meta">${p.correctCount || 0} doğru</div>
+              </div>
+            </div>
+            <div class="tourn-lb-right">
+              ${ansBadge}
+              <div class="tourn-lb-score">${p.score || 0}</div>
+              <button type="button" class="slot-kick-btn tourn-kick-btn" data-kick-id="${escapeHtml(p.id)}" title="Turnuvadan At">At</button>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div class="empty-state">Henüz katılımcı yok.</div>`;
+    }
+
+    function handleTournamentSnapshot(tourn) {
+      state.tourn.data = tourn;
+
+      // 1) Update start-screen live tournament CTA banner
+      const openBtn = $("open-tourn-btn");
+      if (tourn) {
+        const pCount = tourn.players ? Object.keys(tourn.players).length : 0;
+        const statusWord = tourn.status === "lobby"
+          ? "Lobi Açık"
+          : (tourn.status === "finished" ? "Sonuçlar" : "Devam Ediyor");
+        $("open-tourn-label").textContent = `🏆 ${tourn.title || "Canlı Turnuva"} · ${statusWord} (${pCount})`;
+        openBtn.classList.remove("hidden");
+      } else {
+        openBtn.classList.add("hidden");
+      }
+
+      // 2) Update Admin panel + drive server state transitions if Admin is unlocked
+      if (state.tourn.isAdminUnlocked) {
+        driveTournamentAdminTimers(tourn);
+        if (state.screen === "tourn-admin") {
+          renderAdminTournament(tourn);
+        }
+      }
+
+      // 3) Sync join screen title if user is currently on tourn-join
+      if (state.screen === "tourn-join") {
+        if (!tourn) {
+          $("tourn-join-sub").textContent = "Şu an açık bir canlı turnuva yok.";
+        } else {
+          $("tourn-join-title").textContent = tourn.title || "Canlı Bayrak Turnuvası";
+          $("tourn-join-sub").textContent = tourn.status === "lobby"
+            ? "Takma adını yaz ve lobide yerini al."
+            : "Turnuva devam ediyor — kaldığın turdan katılabilirsin!";
+        }
+      }
+
+      // 4) Route joined player
+      if (!state.tourn.joined) return;
+      const prof = loadProfile();
+      if (!tourn) {
+        leaveTournament(true);
+        return;
+      }
+      if (!tourn.players || !tourn.players[prof.id]) {
+        leaveTournament(false);
+        $("tourn-join-error").textContent = "Admin seni turnuvadan çıkardı.";
+        showScreen("tourn-join");
+        return;
+      }
+      restoreTournPresence(tourn);
+
+      if (tourn.status === "lobby") {
+        clearTimers();
+        clearTournPlayerTimers();
+        state.mode = "solo";
+        state.tourn.renderedRoundKey = null;
+        state.tourn.myAnsweredRound = null;
+        tournTopbar.classList.add("hidden");
+        renderTournLobby(tourn);
+        if (state.screen !== "tourn-lobby") {
+          showScreen("tourn-lobby");
+        }
+        return;
+      }
+
+      if (tourn.status === "playing" && tourn.match) {
+        state.mode = "tournament";
+        state.isPractice = false;
+        syncChoiceTheme();
+        vsScoreboard.classList.add("hidden");
+        tournTopbar.classList.remove("hidden");
+        if (state.screen !== "game") {
+          showScreen("game");
+        }
+        const deckCodes = Array.isArray(tourn.match.deck) ? tourn.match.deck : [];
+        state.deck = deckCodes.map((c) => COUNTRY_BY_CODE[c]).filter(Boolean);
+        const rIdx = tourn.match.roundIdx || 0;
+        state.roundIdx = rIdx;
+        const roundAns = tourn.match.answers || {};
+        state.results = state.deck.map((c, idx) => {
+          const myA = roundAns[idx] && roundAns[idx][prof.id];
+          if (!myA) return null;
+          return { country: c, status: myA.correct ? "correct" : "missed", timeSec: myA.timeSec || null };
+        });
+        renderTournTopbar(tourn);
+        renderProgressCircles();
+
+        const country = state.deck[rIdx];
+        const roundKey = `t_${rIdx}_${tourn.match.roundStartedAt || 0}`;
+        if (!country) return;
+
+        if (state.tourn.renderedRoundKey !== roundKey) {
+          clearTimers();
+          clearTournPlayerTimers();
+          state.tourn.renderedRoundKey = roundKey;
+          state.tourn.myAnsweredRound = null;
+          state.lockedInputValue = "";
+          state.hintShown = false;
+
+          roundLabel.textContent = `Turnuva · ${rIdx + 1}. Tur`;
+          stageCard.className = "stage-card";
+          setFlagImage(country);
+          inputBox.className = "input-box";
+          inputBox.classList.remove("hidden");
+          choiceGrid.classList.add("hidden");
+          choiceGrid.innerHTML = "";
+          guessInput.value = "";
+          timerFill.style.width = "100%";
+          timerFill.style.backgroundColor = "var(--sage)";
+
+          const myExisting = roundAns[rIdx] && roundAns[rIdx][prof.id];
+          if (myExisting) {
+            state.tourn.myAnsweredRound = rIdx;
+            state.roundState = "resolved";
+            flagImg.style.visibility = "";
+            state.lockedInputValue = myExisting.correct ? country.name : "";
+            guessInput.value = state.lockedInputValue;
+            stageCard.className = `stage-card ${myExisting.correct ? "state-correct" : "state-missed"}`;
+            inputBox.className = `input-box ${myExisting.correct ? "locked-ok" : "locked-miss"}`;
+            statusLine.className = `status-line ${myExisting.correct ? "ok" : "miss"}`;
+            statusLine.textContent = myExisting.correct ? `+${myExisting.points} puan · Sıralama bekleniyor...` : "0 puan";
+            return;
+          }
+
+          const revealTournRound = () => {
+            state.tourn.revealTimer = null;
+            const latest = state.tourn.data;
+            if (
+              state.mode !== "tournament" ||
+              state.tourn.renderedRoundKey !== roundKey ||
+              !latest ||
+              latest.status !== "playing"
+            ) {
+              return;
+            }
+            flagImg.style.visibility = "";
+            state.roundState = "playing";
+            const settings = latest.settings || { difficulty: "easy" };
+            const cfg = DIFFICULTY_CONFIG[settings.difficulty] || DIFFICULTY_CONFIG.easy;
+            const lateElapsedMs = Math.max(0, getServerNow() - (latest.match.roundStartedAt || getServerNow()));
+            if (lateElapsedMs >= cfg.durationSec * 1000) {
+              submitTournMiss(false);
+              return;
+            }
+            state.roundStartMs = performance.now() - lateElapsedMs;
+            renderPromptState();
+            renderPlayingStatus();
+            state.rafId = requestAnimationFrame(tickTimer);
+            focusGuessInput();
+          };
+
+          const waitMs = Math.max(0, Math.min(800, (tourn.match.roundStartedAt || 0) - getServerNow()));
+          if (waitMs > 25) {
+            state.roundState = "waiting";
+            flagImg.style.visibility = "hidden";
+            stageInfo.innerHTML = `<div class="prompt-text">Hazır ol...</div>`;
+            statusLine.className = "status-line";
+            statusLine.innerHTML = `<span>Bayrak açılıyor...</span>`;
+            focusGuessInput();
+            state.tourn.revealTimer = setTimeout(revealTournRound, waitMs);
+          } else {
+            revealTournRound();
+          }
+        }
+        return;
+      }
+
+      if (tourn.status === "leaderboard" || tourn.status === "finished") {
+        clearTimers();
+        clearTournPlayerTimers();
+        state.mode = "tournament";
+        tournTopbar.classList.add("hidden");
+        flagImg.style.visibility = "";
+        guessInput.blur();
+        renderTournBoard(tourn, tourn.status === "finished");
+        if (state.screen !== "tourn-board") {
+          showScreen("tourn-board");
+        }
+      }
+    }
+
+    function initTournamentWatcher() {
+      if (!initFirebase() || state.tourn.watching) return;
+      state.tourn.watching = true;
+      fbDb.ref("tournament/active").on("value", (snap) => {
+        handleTournamentSnapshot(snap.val());
+      });
+    }
+
+    $("open-tourn-btn").addEventListener("click", () => {
+      $("tourn-join-error").textContent = "";
+      try {
+        const saved = localStorage.getItem(TOURN_NICK_KEY);
+        if (saved && !$("tourn-nick-input").value) $("tourn-nick-input").value = saved;
+      } catch {}
+      showScreen("tourn-join");
+      if (state.tourn.data) handleTournamentSnapshot(state.tourn.data);
+      setTimeout(() => $("tourn-nick-input").focus(), 40);
+    });
+    $("tourn-join-back-btn").addEventListener("click", goToMenu);
+    $("tourn-join-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      joinTournament($("tourn-nick-input").value);
+    });
+    $("tourn-leave-btn").addEventListener("click", () => leaveTournament(true));
+    $("tourn-board-leave-btn").addEventListener("click", () => leaveTournament(true));
+    $("tourn-board-home-btn").addEventListener("click", () => leaveTournament(true));
+
+    // Admin panel listeners
+    $("tourn-admin-back-btn").addEventListener("click", goToMenu);
+    $("tourn-admin-close-btn").addEventListener("click", closeTournament);
+    $("tourn-pin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = String($("tourn-pin-input").value || "").trim();
+      if (val === TOURN_ADMIN_PIN) {
+        $("tourn-pin-error").textContent = "";
+        unlockTournAdmin();
+        initTournamentWatcher();
+      } else {
+        $("tourn-pin-error").textContent = "Hatalı PIN kodu.";
+      }
+    });
+    document.querySelectorAll("[data-tourn-diff]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tourn.setupDiff = btn.dataset.tournDiff;
+        document.querySelectorAll("[data-tourn-diff]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.tournDiff === state.tourn.setupDiff);
+        });
+      });
+    });
+    document.querySelectorAll("[data-tourn-rounds]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tourn.setupRounds = parseInt(btn.dataset.tournRounds, 10);
+        document.querySelectorAll("[data-tourn-rounds]").forEach((b) => {
+          b.classList.toggle("active", parseInt(b.dataset.tournRounds, 10) === state.tourn.setupRounds);
+        });
+      });
+    });
+    $("tourn-open-btn").addEventListener("click", openTournament);
+    $("tourn-start-btn").addEventListener("click", startTournamentMatch);
+    $("tourn-reopen-btn").addEventListener("click", () => {
+      if (!fbDb || !state.tourn.isAdminUnlocked) return;
+      clearTournAdminTimers();
+      fbDb.ref("tournament/active").remove().catch(() => {});
+    });
+    $("tourn-skip-board-btn").addEventListener("click", () => {
+      const t = state.tourn.data;
+      if (!t || !t.match) return;
+      const rIdx = t.match.roundIdx || 0;
+      if (t.status === "playing") {
+        adminMoveToLeaderboard(rIdx);
+      } else if (t.status === "leaderboard") {
+        adminAdvanceTournamentRound(rIdx);
+      }
+    });
+    $("tourn-copy-invite-btn").addEventListener("click", () => {
+      const url = (location.protocol === "https:" || location.protocol === "http:")
+        ? `${location.origin}${location.pathname}?turnuva=1`
+        : "?turnuva=1";
+      copyTextFallback(url, () => {
+        const btn = $("tourn-copy-invite-btn");
+        btn.textContent = "✓ Link Kopyalandı";
+        setTimeout(() => { btn.textContent = "Turnuva Linkini Kopyala"; }, 1800);
+      });
+    });
+    $("tourn-admin-players-list").addEventListener("click", (e) => {
+      const kickBtn = e.target && e.target.closest(".tourn-kick-btn");
+      if (kickBtn && kickBtn.dataset.kickId) {
+        adminKickPlayer(kickBtn.dataset.kickId);
+      }
+    });
+
+    // =========================================================================
     // INPUT EVENTS (Auto-accept on every keystroke)
     // =========================================================================
     guessInput.addEventListener("beforeinput", (e) => {
@@ -6101,6 +7734,8 @@
       if (isGuessMatch(guessInput.value, country)) {
         if (state.mode === "vs") {
           submitVsGuessCorrect();
+        } else if (state.mode === "tournament") {
+          submitTournGuessCorrect();
         } else {
           resolveCorrect();
         }
@@ -6109,7 +7744,7 @@
 
     function triggerManualCheck() {
       if (state.roundState === "resolved") {
-        if (state.mode !== "vs") {
+        if (state.mode !== "vs" && state.mode !== "tournament") {
           advanceRound();
         }
         return;
@@ -6119,6 +7754,8 @@
       if (isGuessMatch(guessInput.value, country)) {
         if (state.mode === "vs") {
           submitVsGuessCorrect();
+        } else if (state.mode === "tournament") {
+          submitTournGuessCorrect();
         } else {
           resolveCorrect();
         }
@@ -6140,7 +7777,7 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.target && e.target.classList && e.target.classList.contains("vs-chat-input")) {
+      if (e.target && e.target.classList && (e.target.classList.contains("vs-chat-input") || e.target.classList.contains("tourn-text-input"))) {
         return;
       }
       if (state.shareOpen) {
@@ -6172,6 +7809,8 @@
           e.preventDefault();
           if (state.mode === "vs") {
             submitVsKahootMiss();
+          } else if (state.mode === "tournament") {
+            submitTournMiss(true);
           } else {
             resolveMissed(true);
           }
@@ -6239,8 +7878,13 @@
       }, 200);
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && state.vs.roomRef && state.vs.roomData) {
-        restoreVsPresenceIfPresent(state.vs.roomData);
+      if (document.visibilityState === "visible") {
+        if (state.vs.roomRef && state.vs.roomData) {
+          restoreVsPresenceIfPresent(state.vs.roomData);
+        }
+        if (state.tourn.joined && state.tourn.data) {
+          restoreTournPresence(state.tourn.data);
+        }
       }
     });
 
@@ -6248,12 +7892,31 @@
     loadProfile();
     updateStartBestBadge();
     syncKeyboardViewport();
+    initTournamentWatcher();
 
-    const urlRoomCode = new URLSearchParams(location.search).get("oda");
+    const urlParams = new URLSearchParams(location.search);
+    const urlRoomCode = urlParams.get("oda");
     if (urlRoomCode && /^[A-Za-z0-9]{5}$/.test(urlRoomCode.trim())) {
       $("vs-code-input").value = urlRoomCode.trim().toUpperCase();
       showScreen("vs-join");
       setTimeout(() => $("vs-code-input").focus(), 40);
+    } else if (urlParams.get("admin") === "1") {
+      try {
+        if (sessionStorage.getItem(TOURN_ADMIN_AUTH_KEY) === "1") {
+          unlockTournAdmin();
+        }
+      } catch {}
+      showScreen("tourn-admin");
+      if (!state.tourn.isAdminUnlocked) {
+        setTimeout(() => $("tourn-pin-input").focus(), 40);
+      }
+    } else if (urlParams.get("turnuva") === "1") {
+      try {
+        const savedNick = localStorage.getItem(TOURN_NICK_KEY);
+        if (savedNick) $("tourn-nick-input").value = savedNick;
+      } catch {}
+      showScreen("tourn-join");
+      setTimeout(() => $("tourn-nick-input").focus(), 40);
     }
 
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
