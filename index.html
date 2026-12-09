@@ -1066,6 +1066,131 @@
       color: var(--text-dim);
     }
 
+    .practice-mode-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .practice-mode-btn {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 12px;
+      padding: 9px 10px;
+      color: var(--text-muted);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.15s ease;
+    }
+
+    .practice-mode-btn:hover {
+      border-color: #46463f;
+      color: var(--text-main);
+    }
+
+    .practice-mode-btn.active {
+      background-color: #1c2821;
+      border-color: var(--sage-bright);
+      color: #ffffff;
+    }
+
+    .practice-mode-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .practice-mode-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .practice-mode-btn.active .practice-mode-sub {
+      color: var(--sage-bright);
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .choice-btn {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 14px;
+      padding: 12px 12px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      min-height: 48px;
+      transition: all 0.14s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--sage-bright);
+      background-color: #1c2620;
+    }
+
+    .choice-btn:disabled {
+      cursor: default;
+    }
+
+    .choice-key {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-stage);
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .choice-label {
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .choice-btn.correct {
+      background-color: #1b2c22;
+      border-color: var(--sage-bright);
+      color: #ffffff;
+    }
+
+    .choice-btn.correct .choice-key {
+      background-color: #294534;
+      border-color: var(--sage-bright);
+      color: #c5f2d6;
+    }
+
+    .choice-btn.wrong {
+      background-color: #2c1b1b;
+      border-color: var(--red);
+      color: #f6b9b7;
+    }
+
+    .choice-btn.wrong .choice-key {
+      background-color: #462323;
+      border-color: var(--red);
+      color: #f6b9b7;
+    }
+
     .empty-state {
       padding: 24px 12px;
       text-align: center;
@@ -2380,6 +2505,8 @@
         </button>
       </div>
 
+      <div class="choice-grid hidden" id="choice-grid"></div>
+
       <div class="status-line" id="status-line"></div>
 
       <div class="timer-track">
@@ -2529,6 +2656,16 @@
 
       <div id="tab-mistakes" class="hidden">
         <div class="mistakes-list" id="mistakes-list"></div>
+        <div class="practice-mode-row hidden" id="practice-mode-row">
+          <button type="button" class="practice-mode-btn active" data-practice-mode="text">
+            <span class="practice-mode-title">Açık Uçlu</span>
+            <span class="practice-mode-sub">Doğruda -1 hata</span>
+          </button>
+          <button type="button" class="practice-mode-btn" data-practice-mode="choice">
+            <span class="practice-mode-title">Şıklı (4 Seçenek)</span>
+            <span class="practice-mode-sub">Doğruda -0,5 hata</span>
+          </button>
+        </div>
         <button type="button" class="primary-btn hidden" id="practice-mistakes-btn">Hatalı Bayrakları Çalış</button>
       </div>
     </section>
@@ -2853,6 +2990,7 @@
       difficulty: "easy",
       roundOption: "10",
       isPractice: false,
+      practiceMode: "text",
       statsTab: "scores", // scores | mistakes
       resetConfirmTimer: null,
       deck: [],
@@ -2911,8 +3049,19 @@
     const inputBox = $("input-box");
     const guessInput = $("guess-input");
     const submitBtn = $("submit-btn");
+    const choiceGrid = $("choice-grid");
     const statusLine = $("status-line");
     const timerFill = $("timer-fill");
+
+    function isChoiceMode() {
+      return state.mode === "solo" && state.isPractice && state.practiceMode === "choice";
+    }
+
+    function formatMissedCount(val) {
+      const rounded = Math.round(Number(val || 0) * 10) / 10;
+      if (Number.isInteger(rounded)) return String(rounded);
+      return rounded.toFixed(1).replace(".", ",");
+    }
 
     function focusGuessInput() {
       try {
@@ -2981,18 +3130,24 @@
       } catch {}
     }
 
-    function recordCountryOutcome(code, isCorrect) {
+    function recordCountryOutcome(code, isCorrect, options = {}) {
+      const { isPractice = false, practiceMode = "text" } = options;
       const stats = loadStats();
       const prev = stats.countryStats[code] || { seen: 0, correct: 0, missed: 0, lastMissedAt: null };
       prev.seen += 1;
       if (isCorrect) {
         prev.correct += 1;
-      } else {
-        prev.missed += 1;
+        if (isPractice && prev.missed > 0) {
+          const step = practiceMode === "choice" ? 0.5 : 1;
+          prev.missed = Math.round(Math.max(0, prev.missed - step) * 10) / 10;
+        }
+      } else if (!isPractice) {
+        prev.missed = Math.round((prev.missed + 1) * 10) / 10;
         prev.lastMissedAt = Date.now();
       }
       stats.countryStats[code] = prev;
       saveStats(stats);
+      return prev.missed;
     }
 
     function recordCompletedGame(diff, roundOption, score, total, avgTime) {
@@ -3177,10 +3332,12 @@
       // 4) Missed countries list
       const mistakesEl = $("mistakes-list");
       const practiceBtn = $("practice-mistakes-btn");
+      const practiceModeRow = $("practice-mode-row");
       mistakesEl.innerHTML = "";
       if (missedList.length === 0) {
         mistakesEl.innerHTML = `<div class="empty-state">Henüz hatalı yaptığın bayrak yok. Oynadıkça zorlandığın bayraklar burada birikir.</div>`;
         practiceBtn.classList.add("hidden");
+        practiceModeRow.classList.add("hidden");
       } else {
         for (const { country, stat } of missedList) {
           const acc = stat.seen > 0 ? Math.round((stat.correct / stat.seen) * 100) : 0;
@@ -3195,12 +3352,16 @@
               </div>
             </div>
             <div class="mistake-right">
-              <span class="mistake-badge ${stat.missed >= 3 ? "high" : ""}">${stat.missed} hata</span>
+              <span class="mistake-badge ${stat.missed >= 3 ? "high" : ""}">${formatMissedCount(stat.missed)} hata</span>
               <span class="mistake-rate">${stat.correct}/${stat.seen} doğru (%${acc})</span>
             </div>
           `;
           mistakesEl.appendChild(row);
         }
+        document.querySelectorAll("[data-practice-mode]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.practiceMode === state.practiceMode);
+        });
+        practiceModeRow.classList.remove("hidden");
         practiceBtn.textContent = `Hatalı Bayrakları Çalış (${missedList.length})`;
         practiceBtn.classList.remove("hidden");
       }
@@ -3282,7 +3443,15 @@
     $("menu-btn").addEventListener("click", goToMenu);
     $("stats-back-btn").addEventListener("click", goToMenu);
     $("open-stats-btn").addEventListener("click", () => openStatsScreen("scores"));
-    $("end-stats-btn").addEventListener("click", () => openStatsScreen("scores"));
+    $("end-stats-btn").addEventListener("click", () => openStatsScreen(state.isPractice ? "mistakes" : "scores"));
+    document.querySelectorAll("[data-practice-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.practiceMode = btn.dataset.practiceMode === "choice" ? "choice" : "text";
+        document.querySelectorAll("[data-practice-mode]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.practiceMode === state.practiceMode);
+        });
+      });
+    });
     $("practice-mistakes-btn").addEventListener("click", startPracticeMistakes);
     $("reset-stats-btn").addEventListener("click", () => {
       const btn = $("reset-stats-btn");
@@ -3443,6 +3612,62 @@
       `;
     }
 
+    function buildPracticeChoices(correctCountry) {
+      const sameContinent = shuffleEqual(
+        COUNTRIES.filter((c) => c.code !== correctCountry.code && c.continent === correctCountry.continent)
+      );
+      const distractors = [];
+      const picked = new Set([correctCountry.code]);
+      for (const c of sameContinent) {
+        if (distractors.length >= 2) break;
+        distractors.push(c);
+        picked.add(c.code);
+      }
+      if (distractors.length < 3) {
+        const rest = shuffleEqual(COUNTRIES.filter((c) => !picked.has(c.code)));
+        for (const c of rest) {
+          if (distractors.length >= 3) break;
+          distractors.push(c);
+          picked.add(c.code);
+        }
+      }
+      return shuffleEqual([correctCountry, ...distractors]);
+    }
+
+    function handleChoicePick(chosenCountry, btnEl) {
+      if (state.roundState !== "playing") return;
+      const correctCountry = state.deck[state.roundIdx];
+      choiceGrid.querySelectorAll(".choice-btn").forEach((b) => {
+        b.disabled = true;
+      });
+      if (chosenCountry.code === correctCountry.code) {
+        btnEl.classList.add("correct");
+        resolveCorrect();
+      } else {
+        btnEl.classList.add("wrong");
+        const correctBtn = choiceGrid.querySelector(`[data-code="${correctCountry.code}"]`);
+        if (correctBtn) correctBtn.classList.add("correct");
+        resolveMissed(false, "wrong");
+      }
+    }
+
+    function renderPracticeChoices(correctCountry) {
+      const options = buildPracticeChoices(correctCountry);
+      choiceGrid.innerHTML = "";
+      options.forEach((country, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.dataset.code = country.code;
+        btn.innerHTML = `
+          <span class="choice-key">${idx + 1}</span>
+          <span class="choice-label">${escapeHtml(country.name)}</span>
+        `;
+        btn.addEventListener("click", () => handleChoicePick(country, btn));
+        choiceGrid.appendChild(btn);
+      });
+    }
+
     function renderPlayingStatus() {
       statusLine.className = "status-line";
       if (state.mode === "vs") {
@@ -3454,6 +3679,12 @@
         }
         statusLine.innerHTML = `
           <span>Hızlı bil, yüksek puan al</span>
+          <span>·</span>
+          <button type="button" class="skip-link" id="skip-btn">Pas geç</button>
+        `;
+      } else if (isChoiceMode()) {
+        statusLine.innerHTML = `
+          <span>Doğru ülkeyi seç</span>
           <span>·</span>
           <button type="button" class="skip-link" id="skip-btn">Pas geç</button>
         `;
@@ -3472,7 +3703,9 @@
         } else {
           resolveMissed(true);
         }
-        focusGuessInput();
+        if (!isChoiceMode()) {
+          focusGuessInput();
+        }
       });
     }
 
@@ -3483,9 +3716,12 @@
       state.lockedInputValue = "";
       state.hintShown = false;
 
-      roundLabel.textContent = state.isPractice
-        ? `Hata Çalışması · ${state.roundIdx + 1}. Tur`
-        : `${state.roundIdx + 1}. Tur`;
+      if (state.isPractice) {
+        const pLabel = state.practiceMode === "choice" ? "Şıklı Çalışma" : "Açık Uçlu Çalışma";
+        roundLabel.textContent = `${pLabel} · ${state.roundIdx + 1}. Tur`;
+      } else {
+        roundLabel.textContent = `${state.roundIdx + 1}. Tur`;
+      }
       renderProgressCircles();
 
       stageCard.className = "stage-card";
@@ -3503,8 +3739,18 @@
       state.roundStartMs = performance.now();
       state.rafId = requestAnimationFrame(tickTimer);
 
-      // Synchronous focus inside user-gesture call stack opens & keeps mobile keyboard up
-      focusGuessInput();
+      if (isChoiceMode()) {
+        inputBox.classList.add("hidden");
+        choiceGrid.classList.remove("hidden");
+        renderPracticeChoices(country);
+        guessInput.blur();
+      } else {
+        inputBox.classList.remove("hidden");
+        choiceGrid.classList.add("hidden");
+        choiceGrid.innerHTML = "";
+        // Synchronous focus inside user-gesture call stack opens & keeps mobile keyboard up
+        focusGuessInput();
+      }
     }
 
     function tickTimer(now) {
@@ -3555,7 +3801,10 @@
       const elapsedSec = Math.max(0.1, (performance.now() - state.roundStartMs) / 1000);
       const country = state.deck[state.roundIdx];
       state.results[state.roundIdx] = { country, status: "correct", timeSec: elapsedSec };
-      recordCountryOutcome(country.code, true);
+      const remainingMissed = recordCountryOutcome(country.code, true, {
+        isPractice: state.isPractice,
+        practiceMode: state.practiceMode
+      });
 
       state.lockedInputValue = country.name;
       guessInput.value = country.name;
@@ -3580,25 +3829,43 @@
       `;
 
       statusLine.className = "status-line ok";
-      statusLine.textContent = `${formatSn(elapsedSec)} sn'de bildin! (+1)`;
+      if (state.isPractice) {
+        const stepLabel = state.practiceMode === "choice" ? "-0,5" : "-1";
+        const suffix = remainingMissed <= 0
+          ? "Listeden temizlendi ✓"
+          : `${stepLabel} hata · Kalan: ${formatMissedCount(remainingMissed)}`;
+        statusLine.textContent = `${formatSn(elapsedSec)} sn'de bildin! (${suffix})`;
+      } else {
+        statusLine.textContent = `${formatSn(elapsedSec)} sn'de bildin! (+1)`;
+      }
       renderProgressCircles();
 
       state.advanceTimeoutId = setTimeout(advanceRound, 950);
     }
 
-    function resolveMissed(skipped) {
+    function resolveMissed(skipped, reason = null) {
       if (state.roundState !== "playing") return;
       state.roundState = "resolved";
       clearTimers();
 
       const country = state.deck[state.roundIdx];
       state.results[state.roundIdx] = { country, status: "missed", timeSec: null };
-      recordCountryOutcome(country.code, false);
+      recordCountryOutcome(country.code, false, {
+        isPractice: state.isPractice,
+        practiceMode: state.practiceMode
+      });
 
       state.lockedInputValue = guessInput.value;
 
       stageCard.className = "stage-card state-missed";
       inputBox.className = "input-box locked-miss";
+      if (isChoiceMode()) {
+        choiceGrid.querySelectorAll(".choice-btn").forEach((b) => {
+          b.disabled = true;
+        });
+        const correctBtn = choiceGrid.querySelector(`[data-code="${country.code}"]`);
+        if (correctBtn) correctBtn.classList.add("correct");
+      }
       if (!skipped) {
         timerFill.style.width = "0%";
       }
@@ -3608,8 +3875,9 @@
         <div class="reveal-sub">Başkent: ${country.capital} · ${country.continent}</div>
       `;
 
+      const baseMsg = reason === "wrong" ? "Yanlış seçim" : (skipped ? "Pas geçildi" : "Süre doldu");
       statusLine.className = "status-line miss";
-      statusLine.textContent = skipped ? "Pas geçildi" : "Süre doldu";
+      statusLine.textContent = state.isPractice ? `${baseMsg} · Hata sayısı sabit` : baseMsg;
       renderProgressCircles();
 
       state.advanceTimeoutId = setTimeout(advanceRound, 1300);
@@ -3639,10 +3907,16 @@
       const cfg = DIFFICULTY_CONFIG[state.difficulty];
       let modeLabel = "Hata Çalışması";
       let isNewRecordFlag = false;
+      let remainingPracticeCount = 0;
       if (state.isPractice) {
+        modeLabel = state.practiceMode === "choice"
+          ? "Hata Çalışması · Şıklı"
+          : "Hata Çalışması · Açık Uçlu";
+        remainingPracticeCount = getMissedCountries().length;
         $("end-diff-label").textContent = modeLabel;
         $("end-best-badge").innerHTML = `Çalışma: <strong>${score}/${total}</strong>`;
         $("new-record-tag").classList.add("hidden");
+        $("replay-btn").textContent = remainingPracticeCount > 0 ? "Tekrar Çalış" : "Yeni Oyun";
       } else {
         const { best, isNewRecord } = recordCompletedGame(state.difficulty, state.roundOption, score, total, avgTime);
         const rLabel = state.roundOption === "all" ? "Tümü" : `${state.roundOption} Tur`;
@@ -3653,6 +3927,7 @@
           ? `Rekor: <strong>${best.score}/${best.total}</strong>`
           : `Rekor: <strong>${score}/${total}</strong>`;
         $("new-record-tag").classList.toggle("hidden", !isNewRecord);
+        $("replay-btn").textContent = "Tekrar Oyna";
       }
       state.lastSummary = {
         score,
@@ -3667,7 +3942,9 @@
       state.shareBlob = null;
       state.shareDataUrl = null;
       $("end-title").textContent = score === total ? "Mükemmel!" : "Oyun Bitti!";
-      $("end-subtitle").textContent = `${total} turda ${score} bayrağı doğru bildin.`;
+      $("end-subtitle").textContent = state.isPractice && remainingPracticeCount === 0
+        ? "Harika! Tüm hatalı bayrakları temizledin."
+        : `${total} turda ${score} bayrağı doğru bildin.`;
 
       $("stat-score").textContent = `${score} / ${total}`;
       $("stat-acc").textContent = `%${pct}`;
@@ -4993,6 +5270,9 @@
           setFlagImage(country);
           renderPromptState();
           inputBox.className = "input-box";
+          inputBox.classList.remove("hidden");
+          choiceGrid.classList.add("hidden");
+          choiceGrid.innerHTML = "";
           guessInput.value = "";
           renderPlayingStatus();
           timerFill.style.width = "100%";
@@ -5519,9 +5799,17 @@
         e.preventDefault();
         joinVsRoom($("vs-code-input").value);
       } else if (state.screen === "game") {
-        if (e.key === "Enter") {
+        if (isChoiceMode() && state.roundState === "playing" && ["1", "2", "3", "4"].includes(e.key)) {
           e.preventDefault();
-          triggerManualCheck();
+          const btn = choiceGrid.querySelectorAll(".choice-btn")[Number(e.key) - 1];
+          if (btn && !btn.disabled) btn.click();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (isChoiceMode() && state.roundState === "resolved") {
+            advanceRound();
+          } else {
+            triggerManualCheck();
+          }
         } else if (e.key === "Escape" && state.roundState === "playing") {
           e.preventDefault();
           if (state.mode === "vs") {
