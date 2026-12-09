@@ -1260,15 +1260,21 @@
     }
 
     .theme-choice .choice-btn.correct {
-      background-color: #1b2c22;
-      border-color: #8cb89f;
-      color: #ffffff;
+      background-color: #3d300d;
+      border-color: #f0c44d;
+      color: #fff6d6;
+      box-shadow: 0 0 0 1px rgba(240, 196, 77, 0.25);
     }
 
     .theme-choice .choice-btn.correct .choice-key {
-      background-color: #294534;
-      border-color: #8cb89f;
-      color: #c5f2d6;
+      background-color: #5c4812;
+      border-color: #f0c44d;
+      color: #fff4c9;
+    }
+
+    .theme-choice .input-box.locked-ok {
+      background-color: #2b220d;
+      border-color: #e8bd54;
     }
 
     .theme-choice .status-line.ok {
@@ -3942,7 +3948,7 @@
       guessInput.value = country.name;
 
       stageCard.className = "stage-card state-correct";
-      inputBox.className = "input-box locked-ok";
+      inputBox.className = isChoiceMode() ? "input-box locked-ok hidden" : "input-box locked-ok";
       timerFill.style.backgroundColor = "var(--sage-bright)";
 
       const trophyStroke = isChoiceMode() ? "#d4a94e" : "#8cb89f";
@@ -3992,7 +3998,7 @@
       state.lockedInputValue = guessInput.value;
 
       stageCard.className = "stage-card state-missed";
-      inputBox.className = "input-box locked-miss";
+      inputBox.className = isChoiceMode() ? "input-box locked-miss hidden" : "input-box locked-miss";
       if (isChoiceMode()) {
         choiceGrid.querySelectorAll(".choice-btn").forEach((b) => {
           b.disabled = true;
@@ -5657,7 +5663,7 @@
       const country = state.deck[roundIdx];
       state.lockedInputValue = guessInput.value;
       stageCard.className = "stage-card state-missed";
-      inputBox.className = "input-box locked-miss";
+      inputBox.className = isChoiceMode() ? "input-box locked-miss hidden" : "input-box locked-miss";
       if (!skipped) {
         timerFill.style.width = "0%";
       }
