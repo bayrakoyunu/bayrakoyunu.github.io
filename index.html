@@ -1191,6 +1191,116 @@
       color: #f6b9b7;
     }
 
+    .practice-mode-btn[data-practice-mode="choice"] {
+      border-color: #4a3b1a;
+      background-color: #1f1b11;
+      color: #cbb57e;
+    }
+
+    .practice-mode-btn[data-practice-mode="choice"]:hover {
+      border-color: #8f7026;
+      color: #f4dfab;
+    }
+
+    .practice-mode-btn[data-practice-mode="choice"].active {
+      background-color: #2b220f;
+      border-color: #d4a94e;
+      color: #fcebc0;
+    }
+
+    .practice-mode-btn[data-practice-mode="choice"] .practice-mode-sub,
+    .practice-mode-btn[data-practice-mode="choice"].active .practice-mode-sub {
+      color: #d4a94e;
+    }
+
+    .primary-btn.choice-amber {
+      background-color: #3d3012;
+      border-color: #8f7026;
+      color: #fae8bc;
+    }
+
+    .primary-btn.choice-amber:hover {
+      background-color: #4d3d17;
+    }
+
+    /* Dark yellow/amber theme exclusively for Şıklı Çalışma screens */
+    .theme-choice {
+      --bg-pill: #28200f;
+      --border-pill: #59461a;
+      --text-pill: #e8c36a;
+      --sage: #947427;
+      --sage-bright: #d4a94e;
+      --sage-done: #7c601f;
+      --btn-bg: #3d3012;
+      --btn-hover: #4d3d17;
+      --btn-text: #fae8bc;
+    }
+
+    .theme-choice .primary-btn {
+      border-color: #8f7026;
+    }
+
+    .theme-choice .stage-card {
+      border-color: #3d3116;
+    }
+
+    .theme-choice .stage-card.state-correct {
+      background-color: #261f0f;
+      border-color: #8f7026;
+    }
+
+    .theme-choice .choice-btn {
+      border-color: #3a3018;
+      background-color: #1b1810;
+    }
+
+    .theme-choice .choice-btn:hover:not(:disabled) {
+      border-color: #d4a94e;
+      background-color: #292211;
+    }
+
+    .theme-choice .choice-btn.correct {
+      background-color: #1b2c22;
+      border-color: #8cb89f;
+      color: #ffffff;
+    }
+
+    .theme-choice .choice-btn.correct .choice-key {
+      background-color: #294534;
+      border-color: #8cb89f;
+      color: #c5f2d6;
+    }
+
+    .theme-choice .status-line.ok {
+      color: #e8c36a;
+    }
+
+    .theme-choice .history-badge.ok {
+      color: #f0cf7d;
+      background-color: #2c2310;
+    }
+
+    .theme-choice .share-cta-btn {
+      color: #f0cf7d;
+    }
+
+    .theme-choice .share-cta-btn:hover {
+      background-color: #352a12;
+      border-color: #8f7026;
+    }
+
+    .theme-choice .share-action-btn.primary-share {
+      border-color: #8f7026;
+    }
+
+    .theme-choice .share-action-btn.primary-share:hover {
+      border-color: #d4a94e;
+    }
+
+    .theme-choice .share-action-btn.copied {
+      background-color: #2c2310;
+    }
+
     .empty-state {
       padding: 24px 12px;
       text-align: center;
@@ -3063,6 +3173,23 @@
       return rounded.toFixed(1).replace(".", ",");
     }
 
+    function syncChoiceTheme() {
+      const practiceBtn = $("practice-mistakes-btn");
+      if (practiceBtn) {
+        practiceBtn.classList.toggle("choice-amber", state.practiceMode === "choice");
+      }
+      const inChoiceGame = isChoiceMode();
+      gameScreen.classList.toggle("theme-choice", inChoiceGame);
+      const inChoiceSummary = Boolean(
+        state.lastSummary ? state.lastSummary.isChoice : inChoiceGame
+      );
+      endScreen.classList.toggle("theme-choice", inChoiceSummary);
+      const shareModal = $("share-modal-backdrop");
+      if (shareModal) {
+        shareModal.classList.toggle("theme-choice", inChoiceSummary);
+      }
+    }
+
     function focusGuessInput() {
       try {
         guessInput.focus({ preventScroll: true });
@@ -3365,6 +3492,7 @@
         practiceBtn.textContent = `Hatalı Bayrakları Çalış (${missedList.length})`;
         practiceBtn.classList.remove("hidden");
       }
+      syncChoiceTheme();
     }
 
     function openStatsScreen(defaultTab) {
@@ -3450,6 +3578,7 @@
         document.querySelectorAll("[data-practice-mode]").forEach((b) => {
           b.classList.toggle("active", b.dataset.practiceMode === state.practiceMode);
         });
+        syncChoiceTheme();
       });
     });
     $("practice-mistakes-btn").addEventListener("click", startPracticeMistakes);
@@ -3504,6 +3633,7 @@
       state.deck = shuffled.slice(0, count);
       state.roundIdx = 0;
       state.results = new Array(count).fill(null);
+      syncChoiceTheme();
       showScreen("game");
       loadRound();
     }
@@ -3518,6 +3648,7 @@
       state.deck = shuffleEqual(missedCountries);
       state.roundIdx = 0;
       state.results = new Array(state.deck.length).fill(null);
+      syncChoiceTheme();
       showScreen("game");
       loadRound();
     }
@@ -3723,6 +3854,7 @@
         roundLabel.textContent = `${state.roundIdx + 1}. Tur`;
       }
       renderProgressCircles();
+      syncChoiceTheme();
 
       stageCard.className = "stage-card";
       setFlagImage(country);
@@ -3813,9 +3945,10 @@
       inputBox.className = "input-box locked-ok";
       timerFill.style.backgroundColor = "var(--sage-bright)";
 
+      const trophyStroke = isChoiceMode() ? "#d4a94e" : "#8cb89f";
       stageInfo.innerHTML = `
         <div class="reveal-title">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8cb89f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${trophyStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
             <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
             <path d="M4 22h16" />
@@ -3839,6 +3972,7 @@
         statusLine.textContent = `${formatSn(elapsedSec)} sn'de bildin! (+1)`;
       }
       renderProgressCircles();
+      syncChoiceTheme();
 
       state.advanceTimeoutId = setTimeout(advanceRound, 950);
     }
@@ -3879,6 +4013,7 @@
       statusLine.className = "status-line miss";
       statusLine.textContent = state.isPractice ? `${baseMsg} · Hata sayısı sabit` : baseMsg;
       renderProgressCircles();
+      syncChoiceTheme();
 
       state.advanceTimeoutId = setTimeout(advanceRound, 1300);
     }
@@ -3937,8 +4072,10 @@
         modeLabel,
         isNewRecord: isNewRecordFlag,
         isPractice: state.isPractice,
+        isChoice: isChoiceMode(),
         results: state.results.slice()
       };
+      syncChoiceTheme();
       state.shareBlob = null;
       state.shareDataUrl = null;
       $("end-title").textContent = score === total ? "Mükemmel!" : "Oyun Bitti!";
@@ -4019,12 +4156,13 @@
       const W = 1080;
       const H = 1350;
       const font = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      const isChoice = Boolean(summary.isChoice);
 
-      // Background + soft top sage glow
+      // Background + soft top glow (dark amber for choice practice, sage otherwise)
       ctx.fillStyle = "#121210";
       ctx.fillRect(0, 0, W, H);
       const glow = ctx.createRadialGradient(W / 2, 120, 40, W / 2, 180, 620);
-      glow.addColorStop(0, "rgba(140, 184, 159, 0.14)");
+      glow.addColorStop(0, isChoice ? "rgba(212, 169, 78, 0.17)" : "rgba(140, 184, 159, 0.14)");
       glow.addColorStop(1, "rgba(18, 18, 16, 0)");
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, H);
@@ -4034,24 +4172,24 @@
       ctx.fillStyle = "#1a1a17";
       ctx.fill();
       ctx.lineWidth = 3;
-      ctx.strokeStyle = "#2b2b26";
+      ctx.strokeStyle = isChoice ? "#4a3b18" : "#2b2b26";
       ctx.stroke();
 
       // Top pills
       ctx.textBaseline = "middle";
       drawRoundRect(ctx, 114, 114, 272, 54, 27);
-      ctx.fillStyle = "#1e2822";
+      ctx.fillStyle = isChoice ? "#28200f" : "#1e2822";
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "#304438";
+      ctx.strokeStyle = isChoice ? "#59461a" : "#304438";
       ctx.stroke();
 
       ctx.beginPath();
       ctx.arc(146, 141, 8, 0, Math.PI * 2);
-      ctx.fillStyle = "#8cb89f";
+      ctx.fillStyle = isChoice ? "#d4a94e" : "#8cb89f";
       ctx.fill();
 
-      ctx.fillStyle = "#9ec7ae";
+      ctx.fillStyle = isChoice ? "#e8c36a" : "#9ec7ae";
       ctx.font = `600 24px ${font}`;
       ctx.textAlign = "left";
       ctx.fillText("Bayrak Oyunu", 170, 142);
@@ -4061,11 +4199,11 @@
       const modeWidth = Math.min(430, Math.max(190, ctx.measureText(summary.modeLabel).width + 54));
       const modeX = W - 114 - modeWidth;
       drawRoundRect(ctx, modeX, 114, modeWidth, 54, 27);
-      ctx.fillStyle = "#161614";
+      ctx.fillStyle = isChoice ? "#28200f" : "#161614";
       ctx.fill();
-      ctx.strokeStyle = "#2c2c27";
+      ctx.strokeStyle = isChoice ? "#59461a" : "#2c2c27";
       ctx.stroke();
-      ctx.fillStyle = "#d8d8ce";
+      ctx.fillStyle = isChoice ? "#e8c36a" : "#d8d8ce";
       ctx.textAlign = "center";
       ctx.fillText(summary.modeLabel, modeX + modeWidth / 2, 142);
 
@@ -4104,7 +4242,9 @@
       const metrics = [
         { val: `%${summary.pct}`, label: "Başarı" },
         { val: summary.avgTime !== null ? `${formatSn(summary.avgTime)} sn` : "—", label: "Ort. Süre" },
-        { val: summary.isPractice ? "Çalışma" : DIFFICULTY_CONFIG[state.difficulty].label, label: "Zorluk" }
+        isChoice
+          ? { val: "Şıklı", label: "Mod" }
+          : { val: summary.isPractice ? "Çalışma" : DIFFICULTY_CONFIG[state.difficulty].label, label: "Zorluk" }
       ];
 
       metrics.forEach((m, idx) => {
@@ -4189,9 +4329,10 @@
             }
             ctx.restore();
 
+            const okColor = isChoice ? "#947427" : "#4e6f5c";
             drawRoundRect(ctx, cx, cy, cellW, cellH, 14);
             ctx.lineWidth = 4;
-            ctx.strokeStyle = ok ? "#4e6f5c" : "#b85652";
+            ctx.strokeStyle = ok ? okColor : "#b85652";
             ctx.stroke();
 
             // Corner status badge
@@ -4200,7 +4341,7 @@
             const by = cy + cellH - badgeR + 2;
             ctx.beginPath();
             ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
-            ctx.fillStyle = ok ? "#4e6f5c" : "#b85652";
+            ctx.fillStyle = ok ? okColor : "#b85652";
             ctx.fill();
             ctx.lineWidth = 2.5;
             ctx.strokeStyle = "#161614";
@@ -4234,7 +4375,7 @@
             const ok = item && item.status === "correct";
             const dx = leftX + c * (dotSize + gap);
             drawRoundRect(ctx, dx, dy, dotSize, dotSize, Math.round(dotSize * 0.3));
-            ctx.fillStyle = ok ? "#4e6f5c" : "#b85652";
+            ctx.fillStyle = ok ? (isChoice ? "#947427" : "#4e6f5c") : "#b85652";
             ctx.fill();
           }
         }
@@ -4254,7 +4395,7 @@
       const hostLabel = (location.protocol === "https:" || location.protocol === "http:") && location.host
         ? location.host
         : "Bayrak Oyunu";
-      ctx.fillStyle = "#9fd1b4";
+      ctx.fillStyle = isChoice ? "#e8c36a" : "#9fd1b4";
       ctx.font = `700 42px ${font}`;
       ctx.fillText(hostLabel, W / 2, 1226);
 
@@ -4292,6 +4433,7 @@
     async function openShareModal() {
       if (!state.lastSummary) return;
       state.shareOpen = true;
+      syncChoiceTheme();
       $("share-toast").textContent = "";
       $("share-modal-backdrop").classList.remove("hidden");
       if (!state.shareDataUrl) {
@@ -5240,6 +5382,7 @@
       if (room.status === "playing" && room.match) {
         state.vs.startingMatch = false;
         state.mode = "vs";
+        syncChoiceTheme();
         vsScoreboard.classList.remove("hidden");
         if (state.screen !== "game") {
           showScreen("game");
@@ -5247,6 +5390,7 @@
         syncVsResultsArray(room);
         renderVsScoreboard(room);
         renderProgressCircles();
+      syncChoiceTheme();
 
         const match = room.match;
         const roundIdx = match.roundIdx || 0;
@@ -5865,6 +6009,7 @@
     window.addEventListener("resize", () => {
       if (state.screen === "game") {
         renderProgressCircles();
+      syncChoiceTheme();
       }
     });
     window.addEventListener("orientationchange", () => {
@@ -5875,6 +6020,7 @@
         syncKeyboardViewport();
         if (state.screen === "game") {
           renderProgressCircles();
+      syncChoiceTheme();
         }
       }, 200);
     });
