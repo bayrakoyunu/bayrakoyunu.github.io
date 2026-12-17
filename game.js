@@ -413,7 +413,9 @@ function updateStartBestBadge() {
 // =========================================================================
 // NAVIGATION, START & STATS SCREEN
 // =========================================================================
-function showScreen(name) {
+function showScreen(name, opts = {}) {
+  const fromPop = Boolean(opts && opts.fromPop);
+  const prevScreen = state.screen;
   if (state.shareOpen) {
     closeShareModal();
   }
@@ -431,6 +433,23 @@ function showScreen(name) {
   tournBoardScreen.classList.toggle("hidden", name !== "tourn-board");
   syncKeyboardViewport();
   if (typeof syncPresenceStatus === "function") syncPresenceStatus();
+
+  if (!fromPop && window.history && typeof window.history.pushState === "function") {
+    try {
+      const curState = window.history.state;
+      if (name === "start") {
+        if (!curState || curState.screen !== "start") {
+          window.history.replaceState({ screen: "start" }, "");
+        }
+      } else if (prevScreen === "start" || !curState || curState.screen === "start") {
+        window.history.pushState({ screen: name }, "");
+      } else if (prevScreen === "vs-menu" && name === "vs-join") {
+        window.history.pushState({ screen: "vs-join" }, "");
+      } else if (prevScreen !== name) {
+        window.history.replaceState({ screen: name }, "");
+      }
+    } catch {}
+  }
 }
 
 function renderStatsPanel() {
@@ -669,15 +688,56 @@ function clearTimers() {
   }
 }
 
-function goToMenu() {
+function goToMenu(opts = {}) {
   clearTimers();
   if (state.shareOpen) {
     closeShareModal();
   }
   guessInput.blur();
   updateStartBestBadge();
-  showScreen("start");
+  showScreen("start", opts);
 }
+
+try {
+  if (window.history && typeof window.history.replaceState === "function") {
+    window.history.replaceState({ screen: "start" }, "");
+  }
+} catch {}
+
+window.addEventListener("popstate", (e) => {
+  if (state.shareOpen) {
+    closeShareModal();
+    return;
+  }
+  if (state.screen === "start") {
+    return;
+  }
+  if (state.screen === "vs-join") {
+    if (e.state && e.state.screen === "vs-menu") {
+      showScreen("vs-menu", { fromPop: true });
+    } else {
+      goToMenu({ fromPop: true });
+    }
+    return;
+  }
+  if (state.screen === "vs-lobby" || state.screen === "vs-end" || (state.screen === "game" && state.mode === "vs")) {
+    if (typeof leaveVsRoom === "function") {
+      leaveVsRoom(true, { fromPop: true });
+    } else {
+      goToMenu({ fromPop: true });
+    }
+    return;
+  }
+  if (state.screen === "tourn-lobby" || state.screen === "tourn-board" || (state.screen === "game" && state.mode === "tournament")) {
+    if (typeof leaveTournament === "function") {
+      leaveTournament(true, { fromPop: true });
+    } else {
+      goToMenu({ fromPop: true });
+    }
+    return;
+  }
+  goToMenu({ fromPop: true });
+});
 
 // =========================================================================
 // GAME LOOP (SOLO & PRACTICE)
@@ -1513,6 +1573,11 @@ async function openShareModal() {
   syncChoiceTheme();
   $("share-toast").textContent = "";
   $("share-modal-backdrop").classList.remove("hidden");
+  try {
+    if (window.history && typeof window.history.pushState === "function") {
+      window.history.pushState({ screen: state.screen, shareModal: true }, "");
+    }
+  } catch {}
   if (!state.shareDataUrl) {
     $("share-preview-img").removeAttribute("src");
     await renderShareCard(state.lastSummary);
