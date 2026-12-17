@@ -406,6 +406,7 @@ function showScreen(name) {
   vsEndScreen.classList.toggle("hidden", name !== "vs-end");
   statsScreen.classList.toggle("hidden", name !== "stats");
   syncKeyboardViewport();
+  if (typeof syncPresenceStatus === "function") syncPresenceStatus();
 }
 
 function renderStatsPanel() {

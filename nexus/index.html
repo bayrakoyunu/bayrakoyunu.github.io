@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Bayrak Oyunu — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='4' width='30' height='24' rx='4' fill='%23E30A17'/%3E%3Ccircle cx='13' cy='16' r='6.5' fill='%23ffffff'/%3E%3Ccircle cx='14.7' cy='16' r='5.2' fill='%23E30A17'/%3E%3Cpolygon fill='%23ffffff' points='18.3,16 20.49,15.27 20.51,12.96 21.89,14.81 24.09,14.12 22.75,16 24.09,17.88 21.89,17.19 20.51,19.04 20.49,16.73'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%99%EF%B8%8F%3C/text%3E%3C/svg%3E" />
   <meta name="theme-color" content="#121210" />
   <link rel="manifest" href="../manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
@@ -254,20 +254,43 @@
       line-height: 1.45;
       margin-bottom: 14px;
     }
-    .admin-uid-bar {
+    .admin-switch-row + .admin-switch-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .admin-inline-form,
+    .admin-direct-bar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 6px;
-      font-size: 12px;
-      color: var(--text-dim);
+      gap: 8px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
-    .admin-uid-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: var(--text-muted);
-      word-break: break-all;
+    .admin-direct-bar {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background-color: rgba(140, 184, 159, 0.08);
+      border: 1px solid rgba(140, 184, 159, 0.25);
+    }
+    .admin-inline-input {
+      flex: 1;
+      min-width: 170px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-card);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .admin-inline-input:focus {
+      border-color: var(--sage);
+    }
+    .admin-presence-breakdown {
+      font-size: 12px;
+      color: var(--text-dim);
     }
     @media (max-width: 560px) {
       .admin-kpi-grid {
@@ -315,7 +338,7 @@
 
       <section class="admin-section">
         <div class="admin-sec-head">
-          <span class="admin-sec-title">Online / 1v1 Acil Şalter</span>
+          <span class="admin-sec-title">Acil Şalterler (Online &amp; Turnuva)</span>
         </div>
         <div class="admin-switch-row">
           <span class="admin-status-pill on" id="online-status-pill">
@@ -323,6 +346,33 @@
             <span id="online-status-text">1v1 Aktif</span>
           </span>
           <button type="button" class="admin-btn-sm admin-btn-danger" id="toggle-online-btn">1v1 Modunu Kapat</button>
+        </div>
+        <div class="admin-switch-row">
+          <span class="admin-status-pill on" id="tourn-status-pill">
+            <span class="admin-status-dot"></span>
+            <span id="tourn-status-text">Turnuva Aktif</span>
+          </span>
+          <button type="button" class="admin-btn-sm admin-btn-danger" id="toggle-tourn-btn">Turnuvayı Kapat</button>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-sec-head">
+          <span class="admin-sec-title" id="presence-count-title">Anlık Aktif Oyuncular (0)</span>
+          <span class="admin-presence-breakdown" id="presence-breakdown">Menü: 0 · Tekli: 0 · 1v1: 0</span>
+        </div>
+        <form class="admin-inline-form" id="broadcast-form">
+          <input type="text" id="broadcast-msg-input" class="admin-inline-input" maxlength="180" autocomplete="off" placeholder="Herkese anlık bildirim yaz..." />
+          <button type="submit" class="admin-btn-sm admin-btn-ok" id="broadcast-send-btn">Herkese Gönder</button>
+        </form>
+        <form class="admin-direct-bar hidden" id="direct-msg-form">
+          <span class="admin-room-tag" id="direct-msg-target">Hedef: —</span>
+          <input type="text" id="direct-msg-input" class="admin-inline-input" maxlength="180" autocomplete="off" placeholder="Seçili oyuncuya mesaj yaz..." />
+          <button type="submit" class="admin-btn-sm admin-btn-ok" id="direct-msg-send-btn">Gönder</button>
+          <button type="button" class="admin-btn-sm" id="direct-msg-cancel-btn">İptal</button>
+        </form>
+        <div class="admin-rooms-list" id="presence-list">
+          <div class="empty-state" style="padding: 16px;">Şu an sitede aktif oyuncu yok.</div>
         </div>
       </section>
 
@@ -388,10 +438,6 @@
         </div>
       </section>
 
-      <div class="admin-uid-bar">
-        <span>Admin UID: <span class="admin-uid-code" id="admin-uid-text">—</span></span>
-        <button type="button" class="admin-btn-sm" id="copy-uid-btn">UID Kopyala</button>
-      </div>
     </div>
   </main>
 
@@ -417,8 +463,10 @@
 
     let serverTimeOffset = 0;
     let currentOnlineEnabled = true;
+    let currentTournamentEnabled = true;
     let currentRooms = {};
     let currentSessions = {};
+    let selectedPresenceId = null;
     let clearAllConfirmTimer = null;
     let clearAllConfirming = false;
     let watchersAttached = false;
@@ -601,6 +649,80 @@
       }
     }
 
+    function renderTournamentSwitch(val) {
+      currentTournamentEnabled = val !== false;
+      const pill = $("tourn-status-pill");
+      const text = $("tourn-status-text");
+      const btn = $("toggle-tourn-btn");
+      if (currentTournamentEnabled) {
+        pill.className = "admin-status-pill on";
+        text.textContent = "Turnuva Aktif";
+        btn.className = "admin-btn-sm admin-btn-danger";
+        btn.textContent = "Turnuvayı Kapat";
+      } else {
+        pill.className = "admin-status-pill off";
+        text.textContent = "Turnuva Kapalı";
+        btn.className = "admin-btn-sm admin-btn-ok";
+        btn.textContent = "Turnuvayı Aç";
+      }
+    }
+
+    function genNoticeId() {
+      return `n_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function renderPresence(presenceObj) {
+      const obj = presenceObj && typeof presenceObj === "object" ? presenceObj : {};
+      const entries = Object.entries(obj)
+        .filter(([, p]) => p && typeof p === "object")
+        .sort((a, b) => (Number(b[1].updatedAt) || 0) - (Number(a[1].updatedAt) || 0));
+
+      let cMenu = 0;
+      let cSolo = 0;
+      let cVs = 0;
+      let cTourn = 0;
+      entries.forEach(([, p]) => {
+        if (p.status === "solo") cSolo++;
+        else if (p.status === "vs") cVs++;
+        else if (p.status === "tournament") cTourn++;
+        else cMenu++;
+      });
+
+      $("presence-count-title").textContent = `Anlık Aktif Oyuncular (${entries.length})`;
+      $("presence-breakdown").textContent = `Menü: ${cMenu} · Tekli: ${cSolo} · 1v1: ${cVs}${cTourn > 0 ? ` · Turnuva: ${cTourn}` : ""}`;
+
+      if (selectedPresenceId && !obj[selectedPresenceId]) {
+        selectedPresenceId = null;
+        $("direct-msg-form").classList.add("hidden");
+      }
+
+      const listEl = $("presence-list");
+      if (entries.length === 0) {
+        listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">Şu an sitede aktif oyuncu yok.</div>`;
+        return;
+      }
+
+      const statusLabels = { menu: "Menü", solo: "Tekli Oyun", vs: "1v1", tournament: "Turnuva" };
+      listEl.innerHTML = entries.map(([pid, p]) => {
+        const devTxt = p.deviceType === "Mobil" ? "📱 Mobil" : "💻 PC";
+        const stTxt = statusLabels[p.status] || "Menü";
+        const roomTag = p.roomCode ? `<span class="admin-room-tag">Oda: ${escapeHtml(p.roomCode)}</span>` : "";
+        const ageTxt = formatRelativeAge(Number(p.updatedAt) || 0);
+        return `
+          <div class="admin-room-row">
+            <div class="admin-room-main">
+              <div class="admin-room-top">
+                <span class="admin-room-code" style="letter-spacing: 0;">${escapeHtml(devTxt)} · ${escapeHtml(stTxt)}</span>
+                ${roomTag}
+              </div>
+              <div class="admin-room-meta">${escapeHtml(pid)} · ${escapeHtml(ageTxt)}</div>
+            </div>
+            <button type="button" class="admin-btn-sm admin-btn-ok admin-msg-player-btn" data-player-id="${escapeHtml(pid)}">Mesaj</button>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderStats(stats) {
       const todayKey = getTurkeyDateKey();
       $("stats-today-label").textContent = todayKey;
@@ -699,6 +821,14 @@
         renderOnlineSwitch(snap.val());
       }, showDbError);
 
+      fbDb.ref("config/tournamentEnabled").on("value", (snap) => {
+        renderTournamentSwitch(snap.val());
+      }, showDbError);
+
+      fbDb.ref("presence").on("value", (snap) => {
+        renderPresence(snap.val());
+      }, showDbError);
+
       fbDb.ref("stats").on("value", (snap) => {
         renderStats(snap.val());
       }, showDbError);
@@ -727,6 +857,8 @@
       if (!watchersAttached) return;
       watchersAttached = false;
       fbDb.ref("config/onlineEnabled").off();
+      fbDb.ref("config/tournamentEnabled").off();
+      fbDb.ref("presence").off();
       fbDb.ref("stats").off();
       fbDb.ref("rooms").off();
       fbDb.ref("admin/sessions").off();
@@ -778,7 +910,6 @@
         $("admin-lock").classList.add("hidden");
         $("admin-dashboard").classList.remove("hidden");
         $("admin-logout-btn").classList.remove("hidden");
-        $("admin-uid-text").textContent = user.uid;
         $("admin-pass-input").value = "";
         $("admin-login-error").textContent = "";
         attachWatchers();
@@ -786,11 +917,12 @@
         detachWatchers();
         resetClearAllConfirm();
         currentSessions = {};
+        selectedPresenceId = null;
         justLoggedIn = false;
+        $("direct-msg-form").classList.add("hidden");
         $("admin-dashboard").classList.add("hidden");
         $("admin-logout-btn").classList.add("hidden");
         $("admin-lock").classList.remove("hidden");
-        $("admin-uid-text").textContent = "—";
         setTimeout(() => $("admin-pass-input").focus(), 40);
       }
     });
@@ -865,6 +997,79 @@
       fbDb.ref("config/onlineEnabled").set(next).catch(showDbError);
     });
 
+    $("toggle-tourn-btn").addEventListener("click", () => {
+      if (!fbAuth.currentUser) return;
+      const next = !currentTournamentEnabled;
+      fbDb.ref("config/tournamentEnabled").set(next).catch(showDbError);
+    });
+
+    $("broadcast-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!fbAuth.currentUser) return;
+      const input = $("broadcast-msg-input");
+      const text = String(input.value || "").trim().slice(0, 180);
+      if (!text) return;
+      const btn = $("broadcast-send-btn");
+      btn.disabled = true;
+      try {
+        await fbDb.ref("config/announcement").set({
+          id: genNoticeId(),
+          text,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+        input.value = "";
+        btn.textContent = "✓ Gönderildi";
+        setTimeout(() => { btn.textContent = "Herkese Gönder"; }, 1800);
+      } catch (err) {
+        showDbError(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("presence-list").addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest(".admin-msg-player-btn");
+      if (!btn || !btn.dataset.playerId) return;
+      selectedPresenceId = btn.dataset.playerId;
+      $("direct-msg-target").textContent = `Hedef: ${selectedPresenceId}`;
+      $("direct-msg-form").classList.remove("hidden");
+      $("direct-msg-input").focus();
+    });
+
+    $("direct-msg-cancel-btn").addEventListener("click", () => {
+      selectedPresenceId = null;
+      $("direct-msg-input").value = "";
+      $("direct-msg-form").classList.add("hidden");
+    });
+
+    $("direct-msg-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!fbAuth.currentUser || !selectedPresenceId) return;
+      const input = $("direct-msg-input");
+      const text = String(input.value || "").trim().slice(0, 180);
+      if (!text) return;
+      const btn = $("direct-msg-send-btn");
+      btn.disabled = true;
+      try {
+        await fbDb.ref(`notifications/${selectedPresenceId}`).set({
+          id: genNoticeId(),
+          text,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+        input.value = "";
+        btn.textContent = "✓ İletildi";
+        setTimeout(() => {
+          btn.textContent = "Gönder";
+          $("direct-msg-form").classList.add("hidden");
+          selectedPresenceId = null;
+        }, 1200);
+      } catch (err) {
+        showDbError(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     $("rooms-list").addEventListener("click", (e) => {
       const btn = e.target && e.target.closest(".admin-del-room-btn");
       if (!btn || !btn.dataset.roomCode || !fbAuth.currentUser) return;
@@ -894,19 +1099,6 @@
       }
       resetClearAllConfirm();
       fbDb.ref("rooms").remove().catch(showDbError);
-    });
-
-    $("copy-uid-btn").addEventListener("click", () => {
-      const uid = $("admin-uid-text").textContent;
-      if (!uid || uid === "—") return;
-      const btn = $("copy-uid-btn");
-      const done = () => {
-        btn.textContent = "✓ Kopyalandı";
-        setTimeout(() => { btn.textContent = "UID Kopyala"; }, 1800);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(uid).then(done).catch(() => {});
-      }
     });
   </script>
 </body>
