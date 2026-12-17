@@ -48,6 +48,7 @@ let serverTimeOffset = 0;
 const STATS_VISIT_SESSION_KEY = "bayrak_visit_counted_v1";
 const ADMIN_ANN_SEEN_KEY = "bayrak_admin_ann_seen_v1";
 const ADMIN_DIRECT_SEEN_KEY = "bayrak_admin_direct_seen_v1";
+const ADMIN_GAME_INVITE_SEEN_KEY = "bayrak_admin_game_invite_seen_v1";
 const SITE_DEVICE_ID_KEY = "bayrak_site_device_id_v1";
 let cachedSiteDeviceId = null;
 let onlineEnabled = true;
@@ -60,6 +61,10 @@ let restBootTimer = null;
 let restHeartbeatTimer = null;
 let restPollTimer = null;
 let restUnloadBound = false;
+let activeGlobalPinnedNotice = null;
+let activeDirectPidPinned = null;
+let activeDirectDevPinned = null;
+let activeGameInviteId = null;
 let playerAdminChatStatus = null;
 let playerAdminChatInviteId = null;
 let playerAdminChatMinimized = false;
@@ -261,18 +266,28 @@ async function pollRestAdminEvents() {
   if (document.visibilityState !== "hidden") {
     const prof = loadProfile();
     const base = getFbRestBase();
+    const devKey = `dev_${getSiteDeviceId()}`;
     const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : null));
-    const [annRes, dirRes, chatRes] = await Promise.allSettled([
+    const [annRes, pinGlobalRes, dirRes, devDirRes, chatRes] = await Promise.allSettled([
       getJson(`${base}/config/announcement.json`),
+      getJson(`${base}/config/persistentNotice.json`),
       getJson(`${base}/notifications/${encodeURIComponent(prof.id)}.json`),
+      getJson(`${base}/notifications/${encodeURIComponent(devKey)}.json`),
       getJson(`${base}/adminChats/${encodeURIComponent(prof.id)}.json`)
     ]);
     if (!restFallbackActive) return;
     if (annRes.status === "fulfilled" && annRes.value) {
       handleIncomingAdminNotice(annRes.value, ADMIN_ANN_SEEN_KEY);
     }
-    if (dirRes.status === "fulfilled" && dirRes.value) {
-      handleIncomingAdminNotice(dirRes.value, ADMIN_DIRECT_SEEN_KEY);
+    if (pinGlobalRes.status === "fulfilled") {
+      activeGlobalPinnedNotice = pinGlobalRes.value;
+      renderAdminPinnedNotices();
+    }
+    if (dirRes.status === "fulfilled") {
+      handlePlayerNotificationsPayload(dirRes.value, "pid");
+    }
+    if (devDirRes.status === "fulfilled") {
+      handlePlayerNotificationsPayload(devDirRes.value, "dev");
     }
     if (chatRes.status === "fulfilled") {
       handleAdminChatSnapshot(chatRes.value);
@@ -385,6 +400,121 @@ function handleIncomingAdminNotice(payload, storageKey) {
     sessionStorage.setItem(storageKey, idStr);
   } catch {}
   showAdminToast(payload.text);
+}
+
+function renderAdminPinnedNotices() {
+  const wrap = $("admin-pinned-container");
+  if (!wrap) return;
+  const banners = [];
+  if (activeGlobalPinnedNotice && activeGlobalPinnedNotice.text) {
+    banners.push({ kind: "global", badge: "📢 Duyuru", text: activeGlobalPinnedNotice.text });
+  }
+  const directPin = (activeDirectDevPinned && activeDirectDevPinned.text)
+    ? activeDirectDevPinned
+    : ((activeDirectPidPinned && activeDirectPidPinned.text) ? activeDirectPidPinned : null);
+  if (directPin) {
+    banners.push({ kind: "direct", badge: "📌 Admin Mesajı", text: directPin.text });
+  }
+  if (banners.length === 0) {
+    wrap.classList.add("hidden");
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.classList.remove("hidden");
+  wrap.innerHTML = banners.map((b) => `
+    <div class="admin-pinned-banner${b.kind === "direct" ? " direct" : ""}">
+      <span class="admin-pinned-badge">${b.badge}</span>
+      <span class="admin-pinned-text">${escapeHtml(b.text)}</span>
+    </div>
+  `).join("");
+}
+
+function removeAdminGameInviteToast() {
+  const existing = document.getElementById("admin-game-invite-toast");
+  if (existing && existing.parentNode) {
+    existing.parentNode.removeChild(existing);
+  }
+  activeGameInviteId = null;
+}
+
+function handleIncomingGameInvite(invite) {
+  if (!invite || !invite.id || !invite.code) {
+    removeAdminGameInviteToast();
+    return;
+  }
+  if (invite.ts && (getServerNow() - Number(invite.ts)) > 120000) return;
+  const code = String(invite.code).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 5) return;
+  if (state.vs && state.vs.roomCode === code) {
+    removeAdminGameInviteToast();
+    return;
+  }
+  const idStr = String(invite.id);
+  try {
+    if (sessionStorage.getItem(ADMIN_GAME_INVITE_SEEN_KEY) === idStr) return;
+  } catch {}
+  if (activeGameInviteId === idStr && document.getElementById("admin-game-invite-toast")) return;
+
+  const wrap = $("admin-toast-container");
+  if (!wrap) return;
+  removeAdminGameInviteToast();
+  activeGameInviteId = idStr;
+
+  const toast = document.createElement("div");
+  toast.id = "admin-game-invite-toast";
+  toast.className = "admin-toast";
+  toast.innerHTML = `
+    <div class="admin-toast-head">
+      <span class="admin-toast-title">🎮 Admin Oyuna Çağırıyor</span>
+    </div>
+    <div class="admin-toast-body">Admin seni 1v1 oyuna çağırıyor! (Oda: <strong>${escapeHtml(code)}</strong>)</div>
+    <div class="admin-toast-actions">
+      <button type="button" class="admin-toast-btn accept">Katıl</button>
+      <button type="button" class="admin-toast-btn decline">Reddet</button>
+    </div>
+  `;
+  const acceptBtn = toast.querySelector(".admin-toast-btn.accept");
+  const declineBtn = toast.querySelector(".admin-toast-btn.decline");
+  if (acceptBtn) {
+    acceptBtn.addEventListener("click", () => {
+      try { sessionStorage.setItem(ADMIN_GAME_INVITE_SEEN_KEY, idStr); } catch {}
+      removeAdminGameInviteToast();
+      acceptAdminGameInvite(code);
+    });
+  }
+  if (declineBtn) {
+    declineBtn.addEventListener("click", () => {
+      try { sessionStorage.setItem(ADMIN_GAME_INVITE_SEEN_KEY, idStr); } catch {}
+      removeAdminGameInviteToast();
+    });
+  }
+  wrap.appendChild(toast);
+}
+
+function handlePlayerNotificationsPayload(payload, source) {
+  if (!payload || typeof payload !== "object") {
+    if (source === "dev") {
+      activeDirectDevPinned = null;
+    } else {
+      activeDirectPidPinned = null;
+      removeAdminGameInviteToast();
+    }
+    renderAdminPinnedNotices();
+    return;
+  }
+  if (source === "pid") {
+    const toastPayload = (payload.toast && payload.toast.id && payload.toast.text)
+      ? payload.toast
+      : ((payload.id && payload.text) ? payload : null);
+    if (toastPayload) {
+      handleIncomingAdminNotice(toastPayload, ADMIN_DIRECT_SEEN_KEY);
+    }
+    activeDirectPidPinned = (payload.pinned && payload.pinned.text) ? payload.pinned : null;
+    handleIncomingGameInvite(payload.gameInvite);
+  } else {
+    activeDirectDevPinned = (payload.pinned && payload.pinned.text) ? payload.pinned : null;
+  }
+  renderAdminPinnedNotices();
 }
 
 function removeAdminChatInviteToast() {
@@ -678,8 +808,17 @@ function initLiveClientFeatures() {
     handleIncomingAdminNotice(snap.val(), ADMIN_ANN_SEEN_KEY);
   });
 
+  fbDb.ref("config/persistentNotice").on("value", (snap) => {
+    activeGlobalPinnedNotice = snap.val();
+    renderAdminPinnedNotices();
+  });
+
   fbDb.ref(`notifications/${prof.id}`).on("value", (snap) => {
-    handleIncomingAdminNotice(snap.val(), ADMIN_DIRECT_SEEN_KEY);
+    handlePlayerNotificationsPayload(snap.val(), "pid");
+  });
+
+  fbDb.ref(`notifications/dev_${getSiteDeviceId()}`).on("value", (snap) => {
+    handlePlayerNotificationsPayload(snap.val(), "dev");
   });
 
   myAdminChatRef.on("value", (snap) => {
@@ -1296,6 +1435,158 @@ async function joinVsRoom(rawCode) {
   }
 }
 
+async function acceptAdminGameInvite(rawCode) {
+  const code = String(rawCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 5) return;
+  if (!initFirebase()) {
+    showAdminToast("Bağlantı kurulamadı.");
+    return;
+  }
+  clearTimers();
+  if (state.vs.roomRef) leaveVsRoom(false);
+  const prof = loadProfile();
+  const ref = fbDb.ref(`rooms/${code}`);
+  const keepSync = () => {};
+  ref.on("value", keepSync);
+  try {
+    let rejectReason = null;
+    const res = await ref.transaction((curr) => {
+      rejectReason = null;
+      if (curr === null) {
+        return {
+          code,
+          createdAt: firebase.database.ServerValue.TIMESTAMP,
+          lastActivityAt: firebase.database.ServerValue.TIMESTAMP,
+          status: "lobby",
+          hostId: null,
+          guestId: prof.id,
+          settings: { vsMode: "duel", difficulty: "easy", rounds: 10 },
+          players: {
+            [prof.id]: {
+              name: "Oyuncu",
+              score: 0,
+              correctCount: 0,
+              totalTimeMs: 0,
+              connected: true,
+              ready: false
+            }
+          }
+        };
+      }
+      if (curr.status !== "lobby") {
+        rejectReason = "Bu odadaki maç çoktan başlamış.";
+        return;
+      }
+      const gId = curr.guestId;
+      const gPlayer = gId && curr.players ? curr.players[gId] : null;
+      const gAlive = Boolean(gPlayer && gPlayer.connected !== false);
+      if (gId && gId !== prof.id && gAlive && curr.hostId !== prof.id) {
+        rejectReason = "Bu oda şu an dolu.";
+        return;
+      }
+      if (!curr.players) curr.players = {};
+      if (curr.hostId !== prof.id) {
+        curr.guestId = prof.id;
+        curr.lastKickedId = null;
+      }
+      curr.players[prof.id] = {
+        name: curr.hostId === prof.id ? "Kurucu" : "Oyuncu",
+        score: 0,
+        correctCount: 0,
+        totalTimeMs: 0,
+        connected: true,
+        ready: false
+      };
+      curr.lastActivityAt = firebase.database.ServerValue.TIMESTAMP;
+      return curr;
+    });
+    if (!res.committed) {
+      showAdminToast(rejectReason || "Davet edilen odaya katılınamadı.");
+      return;
+    }
+    const room = res.snapshot.val();
+    state.vs.isHost = Boolean(room && room.hostId === prof.id);
+    subscribeToRoom(code, false);
+    showScreen("vs-lobby");
+  } catch {
+    showAdminToast("Davet edilen odaya bağlanırken hata oluştu.");
+  } finally {
+    ref.off("value", keepSync);
+  }
+}
+
+async function createOrClaimHostedRoom(rawCode) {
+  const code = String(rawCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 5 || !initFirebase()) return;
+  let acquiredSlot = null;
+  try {
+    const lease = await acquireRoomLease();
+    if (lease && lease.ok) acquiredSlot = lease.slot;
+  } catch {}
+  const prof = loadProfile();
+  const ref = fbDb.ref(`rooms/${code}`);
+  const keepSync = () => {};
+  ref.on("value", keepSync);
+  try {
+    const res = await ref.transaction((curr) => {
+      if (curr === null) {
+        return {
+          code,
+          createdAt: firebase.database.ServerValue.TIMESTAMP,
+          lastActivityAt: firebase.database.ServerValue.TIMESTAMP,
+          status: "lobby",
+          hostId: prof.id,
+          guestId: null,
+          settings: { vsMode: "duel", difficulty: "easy", rounds: 10 },
+          players: {
+            [prof.id]: {
+              name: "Kurucu",
+              score: 0,
+              correctCount: 0,
+              totalTimeMs: 0,
+              connected: true,
+              ready: false
+            }
+          }
+        };
+      }
+      if (curr.status !== "lobby") return;
+      if (curr.hostId && curr.hostId !== prof.id) return;
+      if (!curr.players) curr.players = {};
+      curr.hostId = prof.id;
+      curr.players[prof.id] = {
+        name: "Kurucu",
+        score: 0,
+        correctCount: 0,
+        totalTimeMs: 0,
+        connected: true,
+        ready: false
+      };
+      curr.lastActivityAt = firebase.database.ServerValue.TIMESTAMP;
+      return curr;
+    });
+    if (!res.committed) {
+      if (acquiredSlot !== null) {
+        fbDb.ref(`roomLeases/${acquiredSlot}`).onDisconnect().cancel().catch(() => {});
+        fbDb.ref(`roomLeases/${acquiredSlot}`).remove().catch(() => {});
+      }
+      return;
+    }
+    state.vs.leaseSlot = acquiredSlot;
+    acquiredSlot = null;
+    state.vs.isHost = true;
+    subscribeToRoom(code, false);
+    showScreen("vs-lobby");
+  } catch {
+    if (acquiredSlot !== null) {
+      fbDb.ref(`roomLeases/${acquiredSlot}`).onDisconnect().cancel().catch(() => {});
+      fbDb.ref(`roomLeases/${acquiredSlot}`).remove().catch(() => {});
+    }
+  } finally {
+    ref.off("value", keepSync);
+  }
+}
+
 $("vs-create-btn").addEventListener("click", createVsRoom);
 $("vs-open-join-btn").addEventListener("click", () => {
   $("vs-join-error").textContent = "";
@@ -1529,7 +1820,9 @@ function renderVsLobby(room) {
   $("vs-leave-btn").textContent = state.vs.isHost ? "İptal Et" : "Odadan Çık";
 
   const statusEl = $("vs-lobby-status");
-  if (!guestConnected) {
+  if (!hostConnected) {
+    statusEl.innerHTML = `<span class="pulse-dot"></span><span>Kurucu odaya katılıyor...</span>`;
+  } else if (!guestConnected) {
     statusEl.innerHTML = `<span class="pulse-dot"></span><span>Oyuncu bekleniyor...</span>`;
   } else if (bothReady) {
     statusEl.innerHTML = `<span class="pulse-dot ready"></span><span>İki taraf da hazır! Maç başlıyor...</span>`;
@@ -1543,18 +1836,26 @@ function renderVsLobby(room) {
       : `<span class="pulse-dot"></span><span>Kurucunun hazır vermesi bekleniyor...</span>`;
   }
 
-  $("vs-slot-host").className = `player-slot joined${hostReady ? " ready" : ""}`;
-  const hostRoleText = hostReady
-    ? (iAmHost ? "Sen · Hazır ✓" : "Hazır ✓")
-    : (iAmHost ? "Sen · Bekliyor" : "Oda sahibi");
-  $("vs-slot-host").innerHTML = hostP
-    ? `
+  if (hostP) {
+    $("vs-slot-host").className = `player-slot joined${hostReady ? " ready" : ""}`;
+    const hostRoleText = hostReady
+      ? (iAmHost ? "Sen · Hazır ✓" : "Hazır ✓")
+      : (iAmHost ? "Sen · Bekliyor" : "Oda sahibi");
+    $("vs-slot-host").innerHTML = `
       <div class="player-slot-info">
         <div class="player-slot-name">Kurucu</div>
         <div class="player-slot-role">${hostRoleText}</div>
       </div>
-    `
-    : "";
+    `;
+  } else {
+    $("vs-slot-host").className = "player-slot empty";
+    $("vs-slot-host").innerHTML = `
+      <div class="player-slot-info">
+        <div class="player-slot-name">Kurucu bekleniyor...</div>
+        <div class="player-slot-role">Odaya giriyor</div>
+      </div>
+    `;
+  }
 
   if (guestP && room.guestId) {
     $("vs-slot-guest").className = `player-slot joined${guestReady ? " ready" : ""}`;
@@ -2594,8 +2895,12 @@ trackUsageMetric("visits");
 checkOnlineEnabledOnce();
 initLiveClientFeatures();
 
+const urlHostCode = new URLSearchParams(location.search).get("kur");
 const urlRoomCode = new URLSearchParams(location.search).get("oda");
-if (urlRoomCode && /^[A-Za-z0-9]{5}$/.test(urlRoomCode.trim())) {
+if (urlHostCode && /^[A-Za-z0-9]{5}$/.test(urlHostCode.trim())) {
+  try { history.replaceState(null, "", location.pathname); } catch {}
+  createOrClaimHostedRoom(urlHostCode.trim().toUpperCase());
+} else if (urlRoomCode && /^[A-Za-z0-9]{5}$/.test(urlRoomCode.trim())) {
   $("vs-code-input").value = urlRoomCode.trim().toUpperCase();
   showScreen("vs-join");
   setTimeout(() => $("vs-code-input").focus(), 40);

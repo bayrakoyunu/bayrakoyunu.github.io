@@ -305,6 +305,55 @@
       background-color: rgba(212, 169, 78, 0.24);
       border-color: rgba(212, 169, 78, 0.65);
     }
+    .admin-btn-invite {
+      border-color: rgba(122, 168, 232, 0.42);
+      background-color: rgba(122, 168, 232, 0.14);
+      color: #a8caf7;
+    }
+    .admin-btn-invite:hover:not(:disabled) {
+      background-color: rgba(122, 168, 232, 0.24);
+      border-color: rgba(122, 168, 232, 0.65);
+    }
+    .admin-pinned-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background-color: rgba(212, 169, 78, 0.08);
+      border: 1px solid rgba(212, 169, 78, 0.28);
+    }
+    .admin-pinned-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: #f6e7c3;
+      word-break: break-word;
+    }
+    .admin-pinned-row + .admin-pinned-row {
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .admin-pinned-row-text {
+      flex: 1;
+      min-width: 140px;
+    }
+    .admin-invite-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background-color: rgba(122, 168, 232, 0.1);
+      border: 1px solid rgba(122, 168, 232, 0.34);
+    }
     .admin-chat-panel {
       background-color: var(--bg-card);
       border: 1px solid rgba(140, 184, 159, 0.3);
@@ -599,10 +648,32 @@
           <input type="text" id="broadcast-msg-input" class="admin-inline-input" maxlength="180" autocomplete="off" placeholder="Herkese anlık bildirim yaz..." />
           <button type="submit" class="admin-btn-sm admin-btn-ok" id="broadcast-send-btn">Herkese Gönder</button>
         </form>
+        <form class="admin-inline-form" id="pinned-broadcast-form">
+          <input type="text" id="pinned-broadcast-input" class="admin-inline-input" maxlength="200" autocomplete="off" placeholder="Herkese kalıcı mesaj yaz (silene kadar kalır)..." />
+          <button type="submit" class="admin-btn-sm admin-btn-warn" id="pinned-broadcast-send-btn">📌 Herkese Kalıcı</button>
+        </form>
+        <div class="admin-pinned-box hidden" id="pinned-broadcast-active">
+          <div class="admin-pinned-row">
+            <span class="admin-pinned-row-text"><strong>📢 Aktif Kalıcı Duyuru:</strong> <span id="pinned-broadcast-text"></span></span>
+            <button type="button" class="admin-btn-sm admin-btn-danger" id="pinned-broadcast-delete-btn">Sil</button>
+          </div>
+        </div>
+        <div class="admin-pinned-box hidden" id="direct-pins-box">
+          <div style="font-size: 11px; font-weight: 700; color: #f3d085; text-transform: uppercase; letter-spacing: 0.04em;">Aktif Bireysel Kalıcı Mesajlar</div>
+          <div id="direct-pins-list"></div>
+        </div>
+        <div class="admin-invite-bar hidden" id="admin-game-invite-bar">
+          <span class="admin-room-tag" id="admin-game-invite-text">🎮 Oda: —</span>
+          <div class="admin-room-actions">
+            <a id="admin-game-invite-open-link" class="admin-btn-sm admin-btn-ok" target="_blank" rel="noopener" style="text-decoration: none;">Odaya Gir (Kurucu)</a>
+            <button type="button" class="admin-btn-sm admin-btn-danger" id="admin-game-invite-cancel-btn">İptal</button>
+          </div>
+        </div>
         <form class="admin-direct-bar hidden" id="direct-msg-form">
           <span class="admin-room-tag" id="direct-msg-target">Hedef: —</span>
-          <input type="text" id="direct-msg-input" class="admin-inline-input" maxlength="180" autocomplete="off" placeholder="Seçili oyuncuya mesaj yaz..." />
-          <button type="submit" class="admin-btn-sm admin-btn-ok" id="direct-msg-send-btn">Gönder</button>
+          <input type="text" id="direct-msg-input" class="admin-inline-input" maxlength="200" autocomplete="off" placeholder="Seçili oyuncuya mesaj yaz..." />
+          <button type="submit" class="admin-btn-sm admin-btn-ok" id="direct-msg-send-btn">Anlık Gönder</button>
+          <button type="button" class="admin-btn-sm admin-btn-warn" id="direct-msg-pin-btn">📌 Kalıcı Gönder</button>
           <button type="button" class="admin-btn-sm" id="direct-msg-cancel-btn">İptal</button>
         </form>
         <div class="admin-chat-panel hidden" id="admin-chat-panel">
@@ -768,6 +839,7 @@
     const REST_PRESENCE_TTL_MS = 65000;
     const REST_PRESENCE_PRUNE_MS = 120000;
     const MAX_ACTIVE_ROOMS = 25;
+    const INVITE_ROOM_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     const $ = (id) => document.getElementById(id);
 
@@ -783,7 +855,10 @@
     let currentSessions = {};
     let lastPresenceObj = {};
     let currentAdminChats = {};
+    let currentNotifications = {};
+    let currentPresenceGroups = new Map();
     let selectedPresenceId = null;
+    let activeGameInvite = null;
     let activeAdminChatId = null;
     let lastRenderedAdminChatMsgCount = -1;
     let clearAllConfirmTimer = null;
@@ -992,6 +1067,52 @@
       return `n_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     }
 
+    function genInviteRoomCode() {
+      let code = "";
+      for (let i = 0; i < 5; i++) {
+        code += INVITE_ROOM_CHARS[Math.floor(Math.random() * INVITE_ROOM_CHARS.length)];
+      }
+      return code;
+    }
+
+    function renderGlobalPinnedBanner(payload) {
+      const box = $("pinned-broadcast-active");
+      const textEl = $("pinned-broadcast-text");
+      if (!box || !textEl) return;
+      if (!payload || !payload.text) {
+        box.classList.add("hidden");
+        textEl.textContent = "";
+        return;
+      }
+      textEl.textContent = payload.text;
+      box.classList.remove("hidden");
+    }
+
+    function renderDirectPinsList() {
+      const box = $("direct-pins-box");
+      const list = $("direct-pins-list");
+      if (!box || !list) return;
+      const entries = Object.entries(currentNotifications || {})
+        .filter(([, v]) => v && typeof v === "object" && v.pinned && v.pinned.text)
+        .sort((a, b) => (Number(b[1].pinned.ts) || 0) - (Number(a[1].pinned.ts) || 0));
+      if (entries.length === 0) {
+        box.classList.add("hidden");
+        list.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      list.innerHTML = entries.map(([key, v]) => {
+        const pin = v.pinned;
+        const targetLbl = pin.label || key;
+        return `
+          <div class="admin-pinned-row">
+            <span class="admin-pinned-row-text"><strong>${escapeHtml(targetLbl)}:</strong> ${escapeHtml(pin.text)}</span>
+            <button type="button" class="admin-btn-sm admin-btn-danger admin-del-pin-btn" data-pin-key="${escapeHtml(key)}">Sil</button>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderPresence(presenceObj) {
       lastPresenceObj = presenceObj && typeof presenceObj === "object" ? presenceObj : {};
       const obj = lastPresenceObj;
@@ -1039,9 +1160,21 @@
           chatState = currentAdminChats[targetPid].status;
         }
 
+        const firstDeviceId = tabs.map(([, p]) => p.deviceId).find((d) => d && typeof d === "string") || null;
+        const pids = tabs.map(([id]) => id);
+        const pinKey = firstDeviceId ? `dev_${firstDeviceId}` : targetPid;
+        const hasPin = Boolean(
+          (currentNotifications[pinKey] && currentNotifications[pinKey].pinned) ||
+          pids.some((id) => currentNotifications[id] && currentNotifications[id].pinned)
+        );
+
         groups.push({
           groupKey,
           targetPid,
+          pids,
+          deviceId: firstDeviceId,
+          pinKey,
+          hasPin,
           devType: primaryP.deviceType,
           status: displayStatus,
           roomCode,
@@ -1052,6 +1185,11 @@
         });
       });
       groups.sort((a, b) => b.updatedAt - a.updatedAt);
+
+      currentPresenceGroups = new Map();
+      groups.forEach((g) => {
+        currentPresenceGroups.set(g.targetPid, g);
+      });
 
       let cMenu = 0;
       let cSolo = 0;
@@ -1085,6 +1223,7 @@
         const tabTag = g.tabCount > 1 ? `<span class="admin-room-tag">${g.tabCount} sekme</span>` : "";
         const roomTag = g.roomCode ? `<span class="admin-room-tag">Oda: ${escapeHtml(g.roomCode)}</span>` : "";
         const restTag = g.allRest ? `<span class="admin-room-tag">REST</span>` : "";
+        const pinTag = g.hasPin ? `<span class="admin-room-tag" style="background: rgba(212, 169, 78, 0.16); color: #f3d085;">📌 Kalıcı</span>` : "";
         const ageTxt = formatRelativeAge(g.updatedAt);
         let chatBtnCls = "admin-btn-sm admin-chat-player-btn";
         let chatBtnTxt = "Sohbet İsteği";
@@ -1102,11 +1241,12 @@
             <div class="admin-room-main">
               <div class="admin-room-top">
                 <span class="admin-room-code" style="letter-spacing: 0;">${escapeHtml(devTxt)} · ${escapeHtml(stTxt)}</span>
-                ${tabTag}${roomTag}${restTag}
+                ${tabTag}${roomTag}${restTag}${pinTag}
               </div>
               <div class="admin-room-meta">${escapeHtml(g.targetPid)} · ${escapeHtml(ageTxt)}</div>
             </div>
             <div class="admin-room-actions">
+              <button type="button" class="admin-btn-sm admin-btn-invite admin-invite-game-btn" data-player-id="${escapeHtml(g.targetPid)}">🎮 Oyuna Çağır</button>
               <button type="button" class="${chatBtnCls}" data-player-id="${escapeHtml(g.targetPid)}">${chatBtnTxt}</button>
               <button type="button" class="admin-btn-sm admin-btn-ok admin-msg-player-btn" data-player-id="${escapeHtml(g.targetPid)}">Mesaj</button>
             </div>
@@ -1529,6 +1669,16 @@
         renderTournamentSwitch(snap.val());
       }, showDbError);
 
+      fbDb.ref("config/persistentNotice").on("value", (snap) => {
+        renderGlobalPinnedBanner(snap.val());
+      }, showDbError);
+
+      fbDb.ref("notifications").on("value", (snap) => {
+        currentNotifications = snap.val() || {};
+        renderDirectPinsList();
+        renderPresence(lastPresenceObj);
+      }, showDbError);
+
       fbDb.ref("presence").on("value", (snap) => {
         renderPresence(snap.val());
       }, showDbError);
@@ -1581,6 +1731,8 @@
       }
       fbDb.ref("config/onlineEnabled").off();
       fbDb.ref("config/tournamentEnabled").off();
+      fbDb.ref("config/persistentNotice").off();
+      fbDb.ref("notifications").off();
       fbDb.ref("presence").off();
       fbDb.ref("adminChats").off();
       fbDb.ref("stats").off();
@@ -1754,7 +1906,79 @@
       }
     });
 
+    $("pinned-broadcast-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!fbAuth.currentUser) return;
+      const input = $("pinned-broadcast-input");
+      const text = String(input.value || "").trim().slice(0, 200);
+      if (!text) return;
+      const btn = $("pinned-broadcast-send-btn");
+      btn.disabled = true;
+      try {
+        await fbDb.ref("config/persistentNotice").set({
+          id: genNoticeId(),
+          text,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+        input.value = "";
+        btn.textContent = "✓ Sabitlendi";
+        setTimeout(() => { btn.textContent = "📌 Herkese Kalıcı"; }, 1800);
+      } catch (err) {
+        showDbError(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("pinned-broadcast-delete-btn").addEventListener("click", () => {
+      if (!fbAuth.currentUser) return;
+      fbDb.ref("config/persistentNotice").remove().catch(showDbError);
+    });
+
+    $("direct-pins-list").addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest(".admin-del-pin-btn");
+      if (!btn || !btn.dataset.pinKey || !fbAuth.currentUser) return;
+      fbDb.ref(`notifications/${btn.dataset.pinKey}/pinned`).remove().catch(showDbError);
+    });
+
+    $("admin-game-invite-cancel-btn").addEventListener("click", () => {
+      if (activeGameInvite && activeGameInvite.pids && fbAuth.currentUser) {
+        const updates = {};
+        activeGameInvite.pids.forEach((id) => {
+          updates[`${id}/gameInvite`] = null;
+        });
+        fbDb.ref("notifications").update(updates).catch(showDbError);
+      }
+      activeGameInvite = null;
+      $("admin-game-invite-bar").classList.add("hidden");
+    });
+
     $("presence-list").addEventListener("click", (e) => {
+      const inviteBtn = e.target && e.target.closest(".admin-invite-game-btn");
+      if (inviteBtn && inviteBtn.dataset.playerId) {
+        if (!fbAuth.currentUser) return;
+        const pid = inviteBtn.dataset.playerId;
+        const group = currentPresenceGroups.get(pid);
+        const pids = group && group.pids && group.pids.length > 0 ? group.pids : [pid];
+        const code = genInviteRoomCode();
+        const hostUrl = `../?kur=${encodeURIComponent(code)}`;
+        window.open(hostUrl, "_blank", "noopener");
+        activeGameInvite = { pids, code };
+        $("admin-game-invite-text").textContent = `🎮 Oda: ${code} · Davet gönderildi (${pid})`;
+        $("admin-game-invite-open-link").href = hostUrl;
+        $("admin-game-invite-bar").classList.remove("hidden");
+        const inviteId = genNoticeId();
+        const updates = {};
+        pids.forEach((id) => {
+          updates[`${id}/gameInvite`] = {
+            id: inviteId,
+            code,
+            ts: firebase.database.ServerValue.TIMESTAMP
+          };
+        });
+        fbDb.ref("notifications").update(updates).catch(showDbError);
+        return;
+      }
       const chatBtn = e.target && e.target.closest(".admin-chat-player-btn");
       if (chatBtn && chatBtn.dataset.playerId) {
         if (!fbAuth.currentUser) return;
@@ -1841,16 +2065,56 @@
       if (!text) return;
       const btn = $("direct-msg-send-btn");
       btn.disabled = true;
-      try {
-        await fbDb.ref(`notifications/${selectedPresenceId}`).set({
-          id: genNoticeId(),
+      const group = currentPresenceGroups.get(selectedPresenceId);
+      const pids = group && group.pids && group.pids.length > 0 ? group.pids : [selectedPresenceId];
+      const nid = genNoticeId();
+      const updates = {};
+      pids.forEach((id) => {
+        updates[`${id}/toast`] = {
+          id: nid,
           text,
           ts: firebase.database.ServerValue.TIMESTAMP
-        });
+        };
+      });
+      try {
+        await fbDb.ref("notifications").update(updates);
         input.value = "";
         btn.textContent = "✓ İletildi";
         setTimeout(() => {
-          btn.textContent = "Gönder";
+          btn.textContent = "Anlık Gönder";
+          $("direct-msg-form").classList.add("hidden");
+          selectedPresenceId = null;
+        }, 1200);
+      } catch (err) {
+        showDbError(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("direct-msg-pin-btn").addEventListener("click", async () => {
+      if (!fbAuth.currentUser || !selectedPresenceId) return;
+      const input = $("direct-msg-input");
+      const text = String(input.value || "").trim().slice(0, 200);
+      if (!text) return;
+      const btn = $("direct-msg-pin-btn");
+      btn.disabled = true;
+      const group = currentPresenceGroups.get(selectedPresenceId);
+      const pinKey = (group && group.pinKey) ? group.pinKey : selectedPresenceId;
+      const label = group
+        ? `${group.devType === "Mobil" ? "📱 Mobil" : "💻 PC"} · ${selectedPresenceId}`
+        : selectedPresenceId;
+      try {
+        await fbDb.ref(`notifications/${pinKey}/pinned`).set({
+          id: genNoticeId(),
+          text,
+          label,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+        input.value = "";
+        btn.textContent = "✓ Sabitlendi";
+        setTimeout(() => {
+          btn.textContent = "📌 Kalıcı Gönder";
           $("direct-msg-form").classList.add("hidden");
           selectedPresenceId = null;
         }, 1200);
