@@ -2505,9 +2505,9 @@ body.kbd-open .status-line {
   gap: 8px;
   padding: 9px 12px;
   border-radius: 12px;
-  background-color: rgba(140, 184, 159, 0.11);
-  border: 1px solid rgba(140, 184, 159, 0.38);
-  color: #eef7f1;
+  background-color: rgba(242, 140, 56, 0.14);
+  border: 1px solid rgba(242, 140, 56, 0.48);
+  color: #fff1e2;
   font-size: 13px;
   line-height: 1.4;
   word-break: break-word;
@@ -2525,8 +2525,8 @@ body.kbd-open .status-line {
   text-transform: uppercase;
   padding: 2px 7px;
   border-radius: 999px;
-  background-color: rgba(140, 184, 159, 0.2);
-  color: #b5e0c6;
+  background-color: rgba(242, 140, 56, 0.26);
+  color: #ffb97a;
   margin-top: 1px;
 }
 .admin-pinned-banner.direct .admin-pinned-badge {
