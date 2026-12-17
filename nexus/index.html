@@ -290,7 +290,7 @@
           <span>Admin Paneli</span>
         </div>
       </div>
-      <button type="button" class="reset-btn hidden" id="admin-logout-btn">Çıkış</button>
+      <button type="button" class="reset-btn hidden" id="admin-logout-btn">Çıkış Yap</button>
     </div>
 
     <div id="admin-lock">
@@ -378,6 +378,16 @@
         </div>
       </section>
 
+      <section class="admin-section">
+        <div class="admin-sec-head">
+          <span class="admin-sec-title" id="admin-sessions-title">Admin Cihazları (0)</span>
+          <button type="button" class="admin-btn-sm admin-btn-danger" id="revoke-other-devices-btn" disabled>Diğer Cihazlardan Çıkış Yap</button>
+        </div>
+        <div class="admin-rooms-list" id="admin-sessions-list">
+          <div class="empty-state" style="padding: 16px;">Kayıtlı cihaz yok.</div>
+        </div>
+      </section>
+
       <div class="admin-uid-bar">
         <span>Admin UID: <span class="admin-uid-code" id="admin-uid-text">—</span></span>
         <button type="button" class="admin-btn-sm" id="copy-uid-btn">UID Kopyala</button>
@@ -396,19 +406,24 @@
       appId: "1:773653154040:web:7934be36a2456bc20ad30d"
     };
     const ADMIN_EMAIL = "admin@bayrak.local";
+    const ADMIN_DEVICE_ID_KEY = "bayrak_admin_device_id_v1";
 
     const $ = (id) => document.getElementById(id);
 
     firebase.initializeApp(FIREBASE_CONFIG);
     const fbAuth = firebase.auth();
     const fbDb = firebase.database();
+    fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
     let serverTimeOffset = 0;
     let currentOnlineEnabled = true;
     let currentRooms = {};
+    let currentSessions = {};
     let clearAllConfirmTimer = null;
     let clearAllConfirming = false;
     let watchersAttached = false;
+    let justLoggedIn = false;
+    let signingOutSelf = false;
 
     fbDb.ref(".info/serverTimeOffset").on("value", (snap) => {
       serverTimeOffset = snap.val() || 0;
@@ -447,6 +462,109 @@
       if (min < 60) return `${min} dk önce`;
       const hr = Math.round(min / 60);
       return `${hr} sa önce`;
+    }
+
+    function getAdminDeviceId() {
+      try {
+        const existing = localStorage.getItem(ADMIN_DEVICE_ID_KEY);
+        if (existing && /^[a-z0-9_]{6,32}$/i.test(existing)) return existing;
+      } catch {}
+      let hex = "";
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint8Array(6);
+        window.crypto.getRandomValues(arr);
+        hex = Array.from(arr).map((b) => b.toString(16).padStart(2, "0")).join("");
+      } else {
+        hex = Math.random().toString(16).slice(2, 14).padEnd(12, "0");
+      }
+      const id = `dev_${hex}`;
+      try { localStorage.setItem(ADMIN_DEVICE_ID_KEY, id); } catch {}
+      return id;
+    }
+
+    function detectDeviceMeta() {
+      const ua = navigator.userAgent || "";
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      let browser = "Tarayıcı";
+      if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
+      else if (/Chrome\//i.test(ua)) browser = "Chrome";
+      else if (/Firefox\//i.test(ua)) browser = "Firefox";
+      else if (/Safari\//i.test(ua)) browser = "Safari";
+
+      let os = "Bilinmiyor";
+      if (/Windows/i.test(ua)) os = "Windows";
+      else if (/Android/i.test(ua)) os = "Android";
+      else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+      else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS";
+      else if (/Linux/i.test(ua)) os = "Linux";
+
+      return {
+        deviceType: isMobile ? "Mobil" : "PC",
+        browser,
+        os
+      };
+    }
+
+    function formatTrDateTime(ts) {
+      if (!ts) return "—";
+      try {
+        return new Intl.DateTimeFormat("tr-TR", {
+          timeZone: "Europe/Istanbul",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(new Date(ts));
+      } catch {
+        return formatRelativeAge(ts);
+      }
+    }
+
+    function renderAdminSessions(sessionsObj) {
+      currentSessions = sessionsObj && typeof sessionsObj === "object" ? sessionsObj : {};
+      const myDeviceId = getAdminDeviceId();
+      const activeEntries = Object.entries(currentSessions)
+        .filter(([, s]) => s && typeof s === "object" && s.revoked !== true)
+        .sort((a, b) => {
+          if (a[0] === myDeviceId) return -1;
+          if (b[0] === myDeviceId) return 1;
+          const aTs = Number(a[1].lastSeenAt || a[1].lastLoginAt) || 0;
+          const bTs = Number(b[1].lastSeenAt || b[1].lastLoginAt) || 0;
+          return bTs - aTs;
+        });
+
+      const otherCount = activeEntries.filter(([id]) => id !== myDeviceId).length;
+      $("admin-sessions-title").textContent = `Admin Cihazları (${activeEntries.length})`;
+      $("revoke-other-devices-btn").disabled = otherCount === 0;
+
+      const listEl = $("admin-sessions-list");
+      if (activeEntries.length === 0) {
+        listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">Kayıtlı cihaz yok.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = activeEntries.map(([id, s]) => {
+        const isSelf = id === myDeviceId;
+        const typeTxt = s.deviceType === "Mobil" ? "📱 Mobil" : "💻 PC";
+        const labelTxt = `${typeTxt} · ${s.browser || "Tarayıcı"}${s.os ? ` (${s.os})` : ""}`;
+        const loginTxt = formatTrDateTime(s.lastLoginAt || s.lastSeenAt);
+        const rightBtn = isSelf
+          ? `<span class="admin-room-tag" style="background: rgba(140, 184, 159, 0.14); color: #a4d1b6;">Bu Cihaz</span>`
+          : `<button type="button" class="admin-btn-sm admin-btn-danger admin-revoke-device-btn" data-device-id="${escapeHtml(id)}">Çıkar</button>`;
+        return `
+          <div class="admin-room-row">
+            <div class="admin-room-main">
+              <div class="admin-room-top">
+                <span class="admin-room-code" style="letter-spacing: 0;">${escapeHtml(labelTxt)}</span>
+              </div>
+              <div class="admin-room-meta">Son giriş: ${escapeHtml(loginTxt)} · ${escapeHtml(id)}</div>
+            </div>
+            ${rightBtn}
+          </div>
+        `;
+      }).join("");
     }
 
     function showDbError(err) {
@@ -588,6 +706,21 @@
       fbDb.ref("rooms").on("value", (snap) => {
         renderRooms(snap.val());
       }, showDbError);
+
+      fbDb.ref("admin/sessions").on("value", (snap) => {
+        const sessions = snap.val() || {};
+        const myId = getAdminDeviceId();
+        if (sessions[myId] && sessions[myId].revoked === true && !signingOutSelf) {
+          signingOutSelf = true;
+          fbDb.ref(`admin/sessions/${myId}`).remove().catch(() => {}).finally(() => {
+            fbAuth.signOut().catch(() => {}).finally(() => {
+              signingOutSelf = false;
+            });
+          });
+          return;
+        }
+        renderAdminSessions(sessions);
+      }, showDbError);
     }
 
     function detachWatchers() {
@@ -596,6 +729,7 @@
       fbDb.ref("config/onlineEnabled").off();
       fbDb.ref("stats").off();
       fbDb.ref("rooms").off();
+      fbDb.ref("admin/sessions").off();
     }
 
     function resetClearAllConfirm() {
@@ -607,8 +741,40 @@
       $("clear-all-rooms-btn").textContent = "Tümünü Sil";
     }
 
-    fbAuth.onAuthStateChanged((user) => {
+    fbAuth.onAuthStateChanged(async (user) => {
       if (user) {
+        const myDeviceId = getAdminDeviceId();
+        const mySessionRef = fbDb.ref(`admin/sessions/${myDeviceId}`);
+        try {
+          const snap = await mySessionRef.once("value");
+          const cur = snap.val();
+          if (!justLoggedIn && cur && cur.revoked === true) {
+            justLoggedIn = false;
+            signingOutSelf = true;
+            await mySessionRef.remove().catch(() => {});
+            await fbAuth.signOut().catch(() => {});
+            signingOutSelf = false;
+            return;
+          }
+          const meta = detectDeviceMeta();
+          const payload = {
+            deviceType: meta.deviceType,
+            browser: meta.browser,
+            os: meta.os,
+            revoked: false,
+            lastSeenAt: firebase.database.ServerValue.TIMESTAMP
+          };
+          if (justLoggedIn || !cur || !cur.lastLoginAt) {
+            payload.lastLoginAt = firebase.database.ServerValue.TIMESTAMP;
+          }
+          justLoggedIn = false;
+          await mySessionRef.update(payload);
+        } catch (err) {
+          justLoggedIn = false;
+          showDbError(err);
+        }
+
+        if (!fbAuth.currentUser) return;
         $("admin-lock").classList.add("hidden");
         $("admin-dashboard").classList.remove("hidden");
         $("admin-logout-btn").classList.remove("hidden");
@@ -619,6 +785,8 @@
       } else {
         detachWatchers();
         resetClearAllConfirm();
+        currentSessions = {};
+        justLoggedIn = false;
         $("admin-dashboard").classList.add("hidden");
         $("admin-logout-btn").classList.add("hidden");
         $("admin-lock").classList.remove("hidden");
@@ -637,9 +805,12 @@
 
       btn.disabled = true;
       btn.textContent = "Giriş yapılıyor...";
+      justLoggedIn = true;
       try {
+        await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
         await fbAuth.signInWithEmailAndPassword(ADMIN_EMAIL, pass);
       } catch (err) {
+        justLoggedIn = false;
         const code = (err && err.code) || "";
         if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
           errEl.textContent = "Hatalı şifre.";
@@ -658,8 +829,34 @@
       }
     });
 
-    $("admin-logout-btn").addEventListener("click", () => {
-      fbAuth.signOut().catch(() => {});
+    $("admin-logout-btn").addEventListener("click", async () => {
+      signingOutSelf = true;
+      try {
+        await fbDb.ref(`admin/sessions/${getAdminDeviceId()}`).remove();
+      } catch {}
+      fbAuth.signOut().catch(() => {}).finally(() => {
+        signingOutSelf = false;
+      });
+    });
+
+    $("revoke-other-devices-btn").addEventListener("click", () => {
+      if (!fbAuth.currentUser) return;
+      const myDeviceId = getAdminDeviceId();
+      const updates = {};
+      Object.entries(currentSessions).forEach(([id, s]) => {
+        if (id !== myDeviceId && s && s.revoked !== true) {
+          updates[`${id}/revoked`] = true;
+        }
+      });
+      if (Object.keys(updates).length > 0) {
+        fbDb.ref("admin/sessions").update(updates).catch(showDbError);
+      }
+    });
+
+    $("admin-sessions-list").addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest(".admin-revoke-device-btn");
+      if (!btn || !btn.dataset.deviceId || !fbAuth.currentUser) return;
+      fbDb.ref(`admin/sessions/${btn.dataset.deviceId}/revoked`).set(true).catch(showDbError);
     });
 
     $("toggle-online-btn").addEventListener("click", () => {
