@@ -38,6 +38,96 @@ const VS_MODE_INFO = {
 // =========================================================================
 let fbDb = null;
 let serverTimeOffset = 0;
+const STATS_VISIT_SESSION_KEY = "bayrak_visit_counted_v1";
+let onlineEnabled = true;
+
+function isOnlineEnabled() {
+  return onlineEnabled !== false;
+}
+
+function getTurkeyDateKey() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Istanbul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+  } catch {
+    return new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  }
+}
+
+function trackUsageMetric(metric) {
+  if (!["visits", "solo", "vs"].includes(metric)) return;
+  if (metric === "visits") {
+    try {
+      if (sessionStorage.getItem(STATS_VISIT_SESSION_KEY) === "1") return;
+      sessionStorage.setItem(STATS_VISIT_SESSION_KEY, "1");
+    } catch {}
+  }
+  try {
+    const base = FIREBASE_CONFIG.databaseURL.replace(/\/$/, "");
+    const day = getTurkeyDateKey();
+    const inc = { ".sv": { "increment": 1 } };
+    fetch(`${base}/stats.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        [`daily/${day}/${metric}`]: inc,
+        [`total/${metric}`]: inc
+      })
+    }).catch(() => {});
+  } catch {}
+}
+
+function applyOnlineEnabledState(val) {
+  onlineEnabled = val !== false;
+  const openBtn = $("open-vs-btn");
+  const createBtn = $("vs-create-btn");
+  const openJoinBtn = $("vs-open-join-btn");
+  const joinSubmitBtn = $("vs-join-submit-btn");
+  if (openBtn) {
+    const labelSpan = openBtn.querySelector("span");
+    if (labelSpan) {
+      labelSpan.textContent = onlineEnabled ? "Oda Kur / Gir (1v1)" : "Oda Kur / Gir (1v1 · Kapalı)";
+    }
+  }
+  if (createBtn) createBtn.disabled = !onlineEnabled;
+  if (openJoinBtn) openJoinBtn.disabled = !onlineEnabled;
+  if (joinSubmitBtn) joinSubmitBtn.disabled = !onlineEnabled;
+  if (!onlineEnabled) {
+    if (state.vs.roomRef) {
+      leaveVsRoom(false);
+      $("vs-menu-error").textContent = "1v1 modu yönetici tarafından geçici olarak kapatıldı.";
+      showScreen("vs-menu");
+    } else if (state.screen === "vs-menu") {
+      $("vs-menu-error").textContent = "1v1 modu şu an geçici olarak kapalı.";
+    } else if (state.screen === "vs-join") {
+      $("vs-join-error").textContent = "1v1 modu şu an geçici olarak kapalı.";
+    }
+  } else {
+    if ($("vs-menu-error").textContent.includes("kapalı") || $("vs-menu-error").textContent.includes("kapatıldı")) {
+      $("vs-menu-error").textContent = "";
+    }
+    if ($("vs-join-error").textContent.includes("kapalı")) {
+      $("vs-join-error").textContent = "";
+    }
+  }
+}
+
+async function checkOnlineEnabledOnce() {
+  try {
+    const base = FIREBASE_CONFIG.databaseURL.replace(/\/$/, "");
+    const res = await fetch(`${base}/config/onlineEnabled.json`);
+    if (!res.ok) return onlineEnabled;
+    const val = await res.json();
+    applyOnlineEnabledState(val);
+    return onlineEnabled;
+  } catch {
+    return onlineEnabled;
+  }
+}
 
 function initFirebase() {
   if (fbDb) return true;
@@ -49,6 +139,9 @@ function initFirebase() {
     fbDb = firebase.database();
     fbDb.ref(".info/serverTimeOffset").on("value", (snap) => {
       serverTimeOffset = snap.val() || 0;
+    });
+    fbDb.ref("config/onlineEnabled").on("value", (snap) => {
+      applyOnlineEnabledState(snap.val());
     });
     return true;
   } catch {
@@ -399,6 +492,11 @@ function leaveVsRoom(returnHome = true) {
 
 async function createVsRoom() {
   $("vs-menu-error").textContent = "";
+  const allowed = await checkOnlineEnabledOnce();
+  if (!allowed) {
+    $("vs-menu-error").textContent = "1v1 modu şu an geçici olarak kapalı.";
+    return;
+  }
   if (!initFirebase()) {
     $("vs-menu-error").textContent = "Bağlantı kurulamadı. İnternetini kontrol et.";
     return;
@@ -467,6 +565,11 @@ async function joinVsRoom(rawCode) {
 
   if (code.length !== 5) {
     errEl.textContent = "5 haneli oda kodunu eksiksiz yaz.";
+    return;
+  }
+  const allowed = await checkOnlineEnabledOnce();
+  if (!allowed) {
+    errEl.textContent = "1v1 modu şu an geçici olarak kapalı.";
     return;
   }
   if (!initFirebase()) {
@@ -785,7 +888,9 @@ function startVsMatch() {
     updates[`players/${room.guestId}/totalTimeMs`] = 0;
     updates[`players/${room.guestId}/ready`] = false;
   }
-  state.vs.roomRef.update(updates).catch(() => {
+  state.vs.roomRef.update(updates).then(() => {
+    trackUsageMetric("vs");
+  }).catch(() => {
     state.vs.startingMatch = false;
   });
 }
@@ -1862,7 +1967,8 @@ document.addEventListener("visibilitychange", () => {
 loadProfile();
 updateStartBestBadge();
 syncKeyboardViewport();
-setTimeout(sweepStaleVsRooms, 2500);
+trackUsageMetric("visits");
+checkOnlineEnabledOnce();
 
 const urlRoomCode = new URLSearchParams(location.search).get("oda");
 if (urlRoomCode && /^[A-Za-z0-9]{5}$/.test(urlRoomCode.trim())) {

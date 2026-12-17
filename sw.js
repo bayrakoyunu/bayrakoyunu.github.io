@@ -1,4 +1,4 @@
-const CACHE_NAME = "bayrak-oyunu-v26";
+const CACHE_NAME = "bayrak-oyunu-v27";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
   "./countries.js",
   "./game.js",
   "./vs.js",
+  "./admin/index.html",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icon-192.png",

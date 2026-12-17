@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bayrak Oyunu — Admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='4' width='30' height='24' rx='4' fill='%23E30A17'/%3E%3Ccircle cx='13' cy='16' r='6.5' fill='%23ffffff'/%3E%3Ccircle cx='14.7' cy='16' r='5.2' fill='%23E30A17'/%3E%3Cpolygon fill='%23ffffff' points='18.3,16 20.49,15.27 20.51,12.96 21.89,14.81 24.09,14.12 22.75,16 24.09,17.88 21.89,17.19 20.51,19.04 20.49,16.73'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#121210" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <style>
+    .admin-card {
+      max-width: 780px;
+    }
+    .admin-pass-input {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-stage);
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 12px;
+      transition: border-color 140ms ease;
+    }
+    .admin-pass-input:focus {
+      border-color: var(--sage);
+    }
+    .admin-section {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .admin-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .admin-sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .admin-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .admin-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .admin-status-pill.on {
+      background-color: rgba(140, 184, 159, 0.14);
+      border-color: rgba(140, 184, 159, 0.38);
+      color: #a4d1b6;
+    }
+    .admin-status-pill.off {
+      background-color: rgba(201, 107, 102, 0.15);
+      border-color: rgba(201, 107, 102, 0.42);
+      color: #f09590;
+    }
+    .admin-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background-color: currentColor;
+    }
+    .admin-btn-sm {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-stage);
+      background-color: #23231f;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+    .admin-btn-sm:hover:not(:disabled) {
+      background-color: #2c2c27;
+      border-color: #3f3f38;
+    }
+    .admin-btn-sm:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .admin-btn-danger {
+      border-color: rgba(201, 107, 102, 0.38);
+      background-color: rgba(201, 107, 102, 0.12);
+      color: #f09590;
+    }
+    .admin-btn-danger:hover:not(:disabled) {
+      background-color: rgba(201, 107, 102, 0.22);
+      border-color: rgba(201, 107, 102, 0.65);
+    }
+    .admin-btn-ok {
+      border-color: rgba(140, 184, 159, 0.38);
+      background-color: rgba(140, 184, 159, 0.14);
+      color: #a4d1b6;
+    }
+    .admin-btn-ok:hover:not(:disabled) {
+      background-color: rgba(140, 184, 159, 0.24);
+      border-color: rgba(140, 184, 159, 0.65);
+    }
+    .admin-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .admin-kpi-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .admin-kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .admin-kpi-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+    .admin-kpi-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+    .admin-table-wrap {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      background-color: var(--bg-card);
+    }
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .admin-table th,
+    .admin-table td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .admin-table th {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      position: sticky;
+      top: 0;
+      background-color: var(--bg-card);
+    }
+    .admin-table tr:last-child td {
+      border-bottom: none;
+    }
+    .admin-table td:not(:first-child),
+    .admin-table th:not(:first-child) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .admin-rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .admin-room-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+    }
+    .admin-room-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .admin-room-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .admin-room-code {
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      font-size: 14px;
+    }
+    .admin-room-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+    .admin-room-meta {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .admin-room-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .admin-error-banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(201, 107, 102, 0.45);
+      background-color: rgba(201, 107, 102, 0.12);
+      color: #f09590;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+    .admin-uid-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 6px;
+      font-size: 12px;
+      color: var(--text-dim);
+      flex-wrap: wrap;
+    }
+    .admin-uid-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+    @media (max-width: 560px) {
+      .admin-kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-card admin-card">
+    <div class="start-header">
+      <div class="header-left">
+        <a href="../" class="home-btn" title="Oyuna Dön" style="text-decoration: none;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </a>
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span>Admin Paneli</span>
+        </div>
+      </div>
+      <button type="button" class="reset-btn hidden" id="admin-logout-btn">Çıkış</button>
+    </div>
+
+    <div id="admin-lock">
+      <h2 class="start-title">Admin Girişi</h2>
+      <p class="start-sub">Yönetim panelini açmak için admin şifresini gir.</p>
+      <form id="admin-login-form">
+        <input
+          type="password"
+          id="admin-pass-input"
+          class="admin-pass-input"
+          autocomplete="current-password"
+          placeholder="Admin şifresi..."
+          required
+        />
+        <button type="submit" class="primary-btn" id="admin-login-btn">Giriş Yap</button>
+      </form>
+      <div class="vs-error-line" id="admin-login-error"></div>
+    </div>
+
+    <div id="admin-dashboard" class="hidden">
+      <div class="admin-error-banner hidden" id="admin-db-error"></div>
+
+      <section class="admin-section">
+        <div class="admin-sec-head">
+          <span class="admin-sec-title">Online / 1v1 Acil Şalter</span>
+        </div>
+        <div class="admin-switch-row">
+          <span class="admin-status-pill on" id="online-status-pill">
+            <span class="admin-status-dot"></span>
+            <span id="online-status-text">1v1 Aktif</span>
+          </span>
+          <button type="button" class="admin-btn-sm admin-btn-danger" id="toggle-online-btn">1v1 Modunu Kapat</button>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-sec-head">
+          <span class="admin-sec-title">Günlük Sayaçlar (TR Saati)</span>
+          <span style="font-size: 12px; color: var(--text-dim);" id="stats-today-label">—</span>
+        </div>
+        <div class="admin-kpi-grid">
+          <div class="admin-kpi-box">
+            <div class="admin-kpi-label">Bugün Ziyaret</div>
+            <div class="admin-kpi-val" id="kpi-visits-today">0</div>
+            <div class="admin-kpi-sub" id="kpi-visits-total">Toplam: 0</div>
+          </div>
+          <div class="admin-kpi-box">
+            <div class="admin-kpi-label">Bugün Tekli Oyun</div>
+            <div class="admin-kpi-val" id="kpi-solo-today">0</div>
+            <div class="admin-kpi-sub" id="kpi-solo-total">Toplam: 0</div>
+          </div>
+          <div class="admin-kpi-box">
+            <div class="admin-kpi-label">Bugün 1v1 Maç</div>
+            <div class="admin-kpi-val" id="kpi-vs-today">0</div>
+            <div class="admin-kpi-sub" id="kpi-vs-total">Toplam: 0</div>
+          </div>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Tarih</th>
+                <th>Ziyaret</th>
+                <th>Tekli</th>
+                <th>1v1</th>
+              </tr>
+            </thead>
+            <tbody id="stats-daily-tbody">
+              <tr><td colspan="4" style="text-align: center; color: var(--text-dim);">Henüz kayıt yok.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-sec-head">
+          <span class="admin-sec-title" id="rooms-count-title">Aktif Odalar (0)</span>
+          <div class="admin-room-actions">
+            <button type="button" class="admin-btn-sm" id="sweep-empty-rooms-btn" disabled>Boş Odaları Sil</button>
+            <button type="button" class="admin-btn-sm admin-btn-danger" id="clear-all-rooms-btn" disabled>Tümünü Sil</button>
+          </div>
+        </div>
+        <div class="admin-rooms-list" id="rooms-list">
+          <div class="empty-state" style="padding: 16px;">Aktif oda yok.</div>
+        </div>
+      </section>
+
+      <div class="admin-uid-bar">
+        <span>Admin UID: <span class="admin-uid-code" id="admin-uid-text">—</span></span>
+        <button type="button" class="admin-btn-sm" id="copy-uid-btn">UID Kopyala</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA2dE6bzlQm80oLH6sf6HFLbzs3dqlQABM",
+      authDomain: "bayrak-oyun.firebaseapp.com",
+      databaseURL: "https://bayrak-oyun-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "bayrak-oyun",
+      storageBucket: "bayrak-oyun.firebasestorage.app",
+      messagingSenderId: "773653154040",
+      appId: "1:773653154040:web:7934be36a2456bc20ad30d"
+    };
+    const ADMIN_EMAIL = "admin@bayrak.local";
+
+    const $ = (id) => document.getElementById(id);
+
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const fbAuth = firebase.auth();
+    const fbDb = firebase.database();
+
+    let serverTimeOffset = 0;
+    let currentOnlineEnabled = true;
+    let currentRooms = {};
+    let clearAllConfirmTimer = null;
+    let clearAllConfirming = false;
+    let watchersAttached = false;
+
+    fbDb.ref(".info/serverTimeOffset").on("value", (snap) => {
+      serverTimeOffset = snap.val() || 0;
+    });
+
+    function getServerNow() {
+      return Date.now() + serverTimeOffset;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getTurkeyDateKey() {
+      try {
+        return new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Europe/Istanbul",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).format(new Date());
+      } catch {
+        return new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      }
+    }
+
+    function formatRelativeAge(ts) {
+      if (!ts) return "bilinmiyor";
+      const sec = Math.max(0, Math.round((getServerNow() - ts) / 1000));
+      if (sec < 60) return `${sec} sn önce`;
+      const min = Math.round(sec / 60);
+      if (min < 60) return `${min} dk önce`;
+      const hr = Math.round(min / 60);
+      return `${hr} sa önce`;
+    }
+
+    function showDbError(err) {
+      const box = $("admin-db-error");
+      if (!err) {
+        box.classList.add("hidden");
+        box.textContent = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      const uid = fbAuth.currentUser ? fbAuth.currentUser.uid : "bilinmiyor";
+      if (err.code === "PERMISSION_DENIED") {
+        box.innerHTML = `Firebase Realtime Database erişimi reddedildi (PERMISSION_DENIED). Rules içinde <code>auth.uid === "${escapeHtml(uid)}"</code> yetkisi tanımlı olduğundan emin ol.`;
+      } else {
+        box.textContent = `Veritabanı hatası: ${err.message || "Bağlantı sorunu"}`;
+      }
+    }
+
+    function renderOnlineSwitch(val) {
+      currentOnlineEnabled = val !== false;
+      const pill = $("online-status-pill");
+      const text = $("online-status-text");
+      const btn = $("toggle-online-btn");
+      if (currentOnlineEnabled) {
+        pill.className = "admin-status-pill on";
+        text.textContent = "1v1 Aktif";
+        btn.className = "admin-btn-sm admin-btn-danger";
+        btn.textContent = "1v1 Modunu Kapat";
+      } else {
+        pill.className = "admin-status-pill off";
+        text.textContent = "1v1 Kapalı";
+        btn.className = "admin-btn-sm admin-btn-ok";
+        btn.textContent = "1v1 Modunu Aç";
+      }
+    }
+
+    function renderStats(stats) {
+      const todayKey = getTurkeyDateKey();
+      $("stats-today-label").textContent = todayKey;
+      const daily = (stats && stats.daily) || {};
+      const total = (stats && stats.total) || {};
+      const todayObj = daily[todayKey] || {};
+
+      $("kpi-visits-today").textContent = Number(todayObj.visits || 0);
+      $("kpi-solo-today").textContent = Number(todayObj.solo || 0);
+      $("kpi-vs-today").textContent = Number(todayObj.vs || 0);
+
+      $("kpi-visits-total").textContent = `Toplam: ${Number(total.visits || 0)}`;
+      $("kpi-solo-total").textContent = `Toplam: ${Number(total.solo || 0)}`;
+      $("kpi-vs-total").textContent = `Toplam: ${Number(total.vs || 0)}`;
+
+      const days = Object.keys(daily).sort().reverse().slice(0, 14);
+      const tbody = $("stats-daily-tbody");
+      if (days.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-dim);">Henüz kayıt yok.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = days.map((day) => {
+        const d = daily[day] || {};
+        return `
+          <tr>
+            <td>${escapeHtml(day)}</td>
+            <td>${Number(d.visits || 0)}</td>
+            <td>${Number(d.solo || 0)}</td>
+            <td>${Number(d.vs || 0)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function getConnectedCount(room) {
+      if (!room || !room.players) return 0;
+      return Object.values(room.players).filter((p) => p && p.connected !== false).length;
+    }
+
+    function getRoomActivityTs(room) {
+      let ts = Number(room && (room.lastActivityAt || room.createdAt)) || 0;
+      if (room && room.match && room.match.roundStartedAt) {
+        ts = Math.max(ts, Number(room.match.roundStartedAt) || 0);
+      }
+      return ts;
+    }
+
+    function renderRooms(roomsObj) {
+      currentRooms = roomsObj && typeof roomsObj === "object" ? roomsObj : {};
+      const entries = Object.entries(currentRooms).sort((a, b) => getRoomActivityTs(b[1]) - getRoomActivityTs(a[1]));
+      const emptyCount = entries.filter(([, r]) => getConnectedCount(r) === 0).length;
+
+      $("rooms-count-title").textContent = `Aktif Odalar (${entries.length})`;
+      $("sweep-empty-rooms-btn").disabled = emptyCount === 0;
+      $("clear-all-rooms-btn").disabled = entries.length === 0;
+
+      const listEl = $("rooms-list");
+      if (entries.length === 0) {
+        listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">Aktif oda yok.</div>`;
+        return;
+      }
+
+      const statusLabels = { lobby: "Lobi", playing: "Oynanıyor", finished: "Bitti" };
+      listEl.innerHTML = entries.map(([code, room]) => {
+        const r = room && typeof room === "object" ? room : {};
+        const conn = getConnectedCount(r);
+        const totalP = r.players ? Object.keys(r.players).length : 0;
+        const chatCount = r.chat && typeof r.chat === "object" ? Object.keys(r.chat).length : 0;
+        const statusTxt = statusLabels[r.status] || "Bilinmiyor";
+        const ageTxt = formatRelativeAge(getRoomActivityTs(r));
+        const connTxt = conn === 0 ? "0 aktif · boş" : `${conn}/${Math.max(conn, totalP, 1)} aktif`;
+        const chatTxt = chatCount > 0 ? ` · ${chatCount} mesaj` : "";
+        return `
+          <div class="admin-room-row">
+            <div class="admin-room-main">
+              <div class="admin-room-top">
+                <span class="admin-room-code">${escapeHtml(code)}</span>
+                <span class="admin-room-tag">${escapeHtml(statusTxt)}</span>
+                <span class="admin-room-tag">${escapeHtml(connTxt)}</span>
+              </div>
+              <div class="admin-room-meta">Son aktivite: ${escapeHtml(ageTxt)}${escapeHtml(chatTxt)}</div>
+            </div>
+            <button type="button" class="admin-btn-sm admin-btn-danger admin-del-room-btn" data-room-code="${escapeHtml(code)}">Sil</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function attachWatchers() {
+      if (watchersAttached) return;
+      watchersAttached = true;
+      showDbError(null);
+
+      fbDb.ref("config/onlineEnabled").on("value", (snap) => {
+        showDbError(null);
+        renderOnlineSwitch(snap.val());
+      }, showDbError);
+
+      fbDb.ref("stats").on("value", (snap) => {
+        renderStats(snap.val());
+      }, showDbError);
+
+      fbDb.ref("rooms").on("value", (snap) => {
+        renderRooms(snap.val());
+      }, showDbError);
+    }
+
+    function detachWatchers() {
+      if (!watchersAttached) return;
+      watchersAttached = false;
+      fbDb.ref("config/onlineEnabled").off();
+      fbDb.ref("stats").off();
+      fbDb.ref("rooms").off();
+    }
+
+    function resetClearAllConfirm() {
+      clearAllConfirming = false;
+      if (clearAllConfirmTimer) {
+        clearTimeout(clearAllConfirmTimer);
+        clearAllConfirmTimer = null;
+      }
+      $("clear-all-rooms-btn").textContent = "Tümünü Sil";
+    }
+
+    fbAuth.onAuthStateChanged((user) => {
+      if (user) {
+        $("admin-lock").classList.add("hidden");
+        $("admin-dashboard").classList.remove("hidden");
+        $("admin-logout-btn").classList.remove("hidden");
+        $("admin-uid-text").textContent = user.uid;
+        $("admin-pass-input").value = "";
+        $("admin-login-error").textContent = "";
+        attachWatchers();
+      } else {
+        detachWatchers();
+        resetClearAllConfirm();
+        $("admin-dashboard").classList.add("hidden");
+        $("admin-logout-btn").classList.add("hidden");
+        $("admin-lock").classList.remove("hidden");
+        $("admin-uid-text").textContent = "—";
+        setTimeout(() => $("admin-pass-input").focus(), 40);
+      }
+    });
+
+    $("admin-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pass = $("admin-pass-input").value;
+      const errEl = $("admin-login-error");
+      const btn = $("admin-login-btn");
+      errEl.textContent = "";
+      if (!pass) return;
+
+      btn.disabled = true;
+      btn.textContent = "Giriş yapılıyor...";
+      try {
+        await fbAuth.signInWithEmailAndPassword(ADMIN_EMAIL, pass);
+      } catch (err) {
+        const code = (err && err.code) || "";
+        if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
+          errEl.textContent = "Hatalı şifre.";
+        } else if (code === "auth/user-not-found") {
+          errEl.textContent = "Admin hesabı (admin@bayrak.local) Firebase'de henüz açılmamış.";
+        } else if (code === "auth/operation-not-allowed") {
+          errEl.textContent = "Firebase Authentication içinde Email/Password girişi kapalı.";
+        } else if (code === "auth/too-many-requests") {
+          errEl.textContent = "Çok fazla hatalı deneme, biraz bekle.";
+        } else {
+          errEl.textContent = "Giriş yapılamadı. Bağlantını kontrol et.";
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Giriş Yap";
+      }
+    });
+
+    $("admin-logout-btn").addEventListener("click", () => {
+      fbAuth.signOut().catch(() => {});
+    });
+
+    $("toggle-online-btn").addEventListener("click", () => {
+      if (!fbAuth.currentUser) return;
+      const next = !currentOnlineEnabled;
+      fbDb.ref("config/onlineEnabled").set(next).catch(showDbError);
+    });
+
+    $("rooms-list").addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest(".admin-del-room-btn");
+      if (!btn || !btn.dataset.roomCode || !fbAuth.currentUser) return;
+      fbDb.ref(`rooms/${btn.dataset.roomCode}`).remove().catch(showDbError);
+    });
+
+    $("sweep-empty-rooms-btn").addEventListener("click", () => {
+      if (!fbAuth.currentUser) return;
+      const updates = {};
+      Object.entries(currentRooms).forEach(([code, room]) => {
+        if (getConnectedCount(room) === 0) {
+          updates[code] = null;
+        }
+      });
+      if (Object.keys(updates).length > 0) {
+        fbDb.ref("rooms").update(updates).catch(showDbError);
+      }
+    });
+
+    $("clear-all-rooms-btn").addEventListener("click", () => {
+      if (!fbAuth.currentUser) return;
+      if (!clearAllConfirming) {
+        clearAllConfirming = true;
+        $("clear-all-rooms-btn").textContent = "Emin misin? Tekrar bas";
+        clearAllConfirmTimer = setTimeout(resetClearAllConfirm, 3000);
+        return;
+      }
+      resetClearAllConfirm();
+      fbDb.ref("rooms").remove().catch(showDbError);
+    });
+
+    $("copy-uid-btn").addEventListener("click", () => {
+      const uid = $("admin-uid-text").textContent;
+      if (!uid || uid === "—") return;
+      const btn = $("copy-uid-btn");
+      const done = () => {
+        btn.textContent = "✓ Kopyalandı";
+        setTimeout(() => { btn.textContent = "UID Kopyala"; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(uid).then(done).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
