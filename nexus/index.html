@@ -848,6 +848,9 @@
     const ADMIN_DEVICE_ID_KEY = "bayrak_admin_device_id_v1";
     const VS_SYNC_LEAD_MS = 350;
     const TOURN_LEADERBOARD_SEC = 5;
+    const REST_PRESENCE_TTL_MS = 65000;
+    const REST_PRESENCE_PRUNE_MS = 120000;
+    const MAX_ACTIVE_ROOMS = 25;
 
     const $ = (id) => document.getElementById(id);
 
@@ -868,6 +871,7 @@
     let lastRenderedAdminChatMsgCount = -1;
     let clearAllConfirmTimer = null;
     let clearAllConfirming = false;
+    let presenceRefreshTimer = null;
     let watchersAttached = false;
     let justLoggedIn = false;
     let signingOutSelf = false;
@@ -1084,8 +1088,19 @@
     function renderPresence(presenceObj) {
       lastPresenceObj = presenceObj && typeof presenceObj === "object" ? presenceObj : {};
       const obj = lastPresenceObj;
+      const now = getServerNow();
       const entries = Object.entries(obj)
-        .filter(([, p]) => p && typeof p === "object")
+        .filter(([pid, p]) => {
+          if (!p || typeof p !== "object") return false;
+          if (p.transport === "rest" && p.updatedAt) {
+            const age = now - Number(p.updatedAt);
+            if (age > REST_PRESENCE_PRUNE_MS && fbAuth.currentUser) {
+              fbDb.ref(`presence/${pid}`).remove().catch(() => {});
+            }
+            if (age > REST_PRESENCE_TTL_MS) return false;
+          }
+          return true;
+        })
         .sort((a, b) => (Number(b[1].updatedAt) || 0) - (Number(a[1].updatedAt) || 0));
 
       let cMenu = 0;
@@ -1118,6 +1133,7 @@
         const devTxt = p.deviceType === "Mobil" ? "📱 Mobil" : "💻 PC";
         const stTxt = statusLabels[p.status] || "Menü";
         const roomTag = p.roomCode ? `<span class="admin-room-tag">Oda: ${escapeHtml(p.roomCode)}</span>` : "";
+        const restTag = p.transport === "rest" ? `<span class="admin-room-tag">REST</span>` : "";
         const ageTxt = formatRelativeAge(Number(p.updatedAt) || 0);
         const chatState = currentAdminChats[pid] && currentAdminChats[pid].status;
         let chatBtnCls = "admin-btn-sm admin-chat-player-btn";
@@ -1136,7 +1152,7 @@
             <div class="admin-room-main">
               <div class="admin-room-top">
                 <span class="admin-room-code" style="letter-spacing: 0;">${escapeHtml(devTxt)} · ${escapeHtml(stTxt)}</span>
-                ${roomTag}
+                ${roomTag}${restTag}
               </div>
               <div class="admin-room-meta">${escapeHtml(pid)} · ${escapeHtml(ageTxt)}</div>
             </div>
@@ -1513,7 +1529,7 @@
       const entries = Object.entries(currentRooms).sort((a, b) => getRoomActivityTs(b[1]) - getRoomActivityTs(a[1]));
       const emptyCount = entries.filter(([, r]) => getConnectedCount(r) === 0).length;
 
-      $("rooms-count-title").textContent = `Aktif Odalar (${entries.length})`;
+      $("rooms-count-title").textContent = `Aktif Odalar (${entries.length}/${MAX_ACTIVE_ROOMS})`;
       $("sweep-empty-rooms-btn").disabled = emptyCount === 0;
       $("clear-all-rooms-btn").disabled = entries.length === 0;
 
@@ -1607,12 +1623,21 @@
         }
         renderAdminSessions(sessions);
       }, showDbError);
+
+      if (presenceRefreshTimer) clearInterval(presenceRefreshTimer);
+      presenceRefreshTimer = setInterval(() => {
+        if (watchersAttached) renderPresence(lastPresenceObj);
+      }, 15000);
     }
 
     function detachWatchers() {
       if (!watchersAttached) return;
       watchersAttached = false;
       clearTournAdminTimers();
+      if (presenceRefreshTimer) {
+        clearInterval(presenceRefreshTimer);
+        presenceRefreshTimer = null;
+      }
       fbDb.ref("config/onlineEnabled").off();
       fbDb.ref("config/tournamentEnabled").off();
       fbDb.ref("presence").off();
@@ -2278,6 +2303,7 @@
       }
       resetClearAllConfirm();
       fbDb.ref("rooms").remove().catch(showDbError);
+      fbDb.ref("roomLeases").remove().catch(() => {});
     });
 
     document.querySelectorAll("[data-admin-tab]").forEach((btn) => {

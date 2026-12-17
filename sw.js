@@ -1,4 +1,4 @@
-const CACHE_NAME = "bayrak-oyunu-v35";
+const CACHE_NAME = "bayrak-oyunu-v36";
 const ASSETS = [
   "./",
   "./index.html",

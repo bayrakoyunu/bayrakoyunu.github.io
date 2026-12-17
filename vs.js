@@ -11,6 +11,13 @@ const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const VS_SYNC_LEAD_MS = 350;
 const VS_DUEL_WINDOW_MS = 400;
 const VS_STALE_ROOM_MS = 3 * 60 * 60 * 1000;
+const VS_MAX_ACTIVE_ROOMS = 25;
+const VS_ROOM_CREATE_COOLDOWN_MS = 15000;
+const VS_ROOM_COOLDOWN_KEY = "bayrak_vs_create_cd_v1";
+const REST_FALLBACK_DELAY_MS = 4500;
+const REST_HEARTBEAT_MS = 25000;
+const REST_POLL_IDLE_MS = 10000;
+const REST_POLL_CHAT_MS = 3000;
 const VS_CHAT_ROOM_SALT = "bayrak_chat_v1:";
 const VS_CHAT_ROOM_HASHES = new Set([
   "93f9051d6892ce5370a3d13453ad75753afbdd28226ba9d32ce4809f05cd5694",
@@ -45,6 +52,12 @@ let onlineEnabled = true;
 let tournamentEnabled = true;
 let presenceInitDone = false;
 let lastPresenceSig = "";
+let fbWsConnected = false;
+let restFallbackActive = false;
+let restBootTimer = null;
+let restHeartbeatTimer = null;
+let restPollTimer = null;
+let restUnloadBound = false;
 let playerAdminChatStatus = null;
 let playerAdminChatInviteId = null;
 let playerAdminChatMinimized = false;
@@ -172,22 +185,144 @@ function getCurrentPresenceStatus() {
   return "menu";
 }
 
+function isWsLive() {
+  return !!(fbDb && fbWsConnected);
+}
+
+function getFbRestBase() {
+  return FIREBASE_CONFIG.databaseURL.replace(/\/$/, "");
+}
+
+function sendRestPresence() {
+  if (!restFallbackActive) return;
+  const prof = loadProfile();
+  const status = getCurrentPresenceStatus();
+  const roomCode = state.vs.roomCode || null;
+  lastPresenceSig = `${status}|${roomCode || ""}`;
+  fetch(`${getFbRestBase()}/presence/${encodeURIComponent(prof.id)}.json`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      status,
+      deviceType: detectSiteDeviceType(),
+      roomCode,
+      transport: "rest",
+      updatedAt: { ".sv": "timestamp" }
+    })
+  }).catch(() => {});
+}
+
+function sendRestCleanupOnExit() {
+  if (!restFallbackActive) return;
+  const prof = loadProfile();
+  const base = getFbRestBase();
+  fetch(`${base}/presence/${encodeURIComponent(prof.id)}.json`, {
+    method: "DELETE",
+    keepalive: true
+  }).catch(() => {});
+  if (playerAdminChatStatus === "active") {
+    fetch(`${base}/adminChats/${encodeURIComponent(prof.id)}.json`, {
+      method: "DELETE",
+      keepalive: true
+    }).catch(() => {});
+  }
+}
+
+async function pollRestAdminEvents() {
+  if (!restFallbackActive) return;
+  if (restPollTimer) {
+    clearTimeout(restPollTimer);
+    restPollTimer = null;
+  }
+  if (document.visibilityState !== "hidden") {
+    const prof = loadProfile();
+    const base = getFbRestBase();
+    const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : null));
+    const [annRes, dirRes, chatRes] = await Promise.allSettled([
+      getJson(`${base}/config/announcement.json`),
+      getJson(`${base}/notifications/${encodeURIComponent(prof.id)}.json`),
+      getJson(`${base}/adminChats/${encodeURIComponent(prof.id)}.json`)
+    ]);
+    if (!restFallbackActive) return;
+    if (annRes.status === "fulfilled" && annRes.value) {
+      handleIncomingAdminNotice(annRes.value, ADMIN_ANN_SEEN_KEY);
+    }
+    if (dirRes.status === "fulfilled" && dirRes.value) {
+      handleIncomingAdminNotice(dirRes.value, ADMIN_DIRECT_SEEN_KEY);
+    }
+    if (chatRes.status === "fulfilled") {
+      handleAdminChatSnapshot(chatRes.value);
+    }
+  }
+  if (!restFallbackActive) return;
+  const nextDelay = playerAdminChatStatus === "active" ? REST_POLL_CHAT_MS : REST_POLL_IDLE_MS;
+  restPollTimer = setTimeout(pollRestAdminEvents, nextDelay);
+}
+
+function startRestFallback() {
+  if (fbWsConnected || restFallbackActive) return;
+  restFallbackActive = true;
+  if (restBootTimer) {
+    clearTimeout(restBootTimer);
+    restBootTimer = null;
+  }
+  if (!restUnloadBound) {
+    restUnloadBound = true;
+    window.addEventListener("pagehide", sendRestCleanupOnExit);
+    window.addEventListener("beforeunload", sendRestCleanupOnExit);
+  }
+  sendRestPresence();
+  if (restHeartbeatTimer) clearInterval(restHeartbeatTimer);
+  restHeartbeatTimer = setInterval(sendRestPresence, REST_HEARTBEAT_MS);
+  pollRestAdminEvents();
+}
+
+function stopRestFallback() {
+  if (restBootTimer) {
+    clearTimeout(restBootTimer);
+    restBootTimer = null;
+  }
+  if (restHeartbeatTimer) {
+    clearInterval(restHeartbeatTimer);
+    restHeartbeatTimer = null;
+  }
+  if (restPollTimer) {
+    clearTimeout(restPollTimer);
+    restPollTimer = null;
+  }
+  restFallbackActive = false;
+}
+
+function scheduleRestFallback(delay = REST_FALLBACK_DELAY_MS) {
+  if (fbWsConnected || restFallbackActive) return;
+  if (restBootTimer) clearTimeout(restBootTimer);
+  restBootTimer = setTimeout(() => {
+    restBootTimer = null;
+    if (!fbWsConnected) startRestFallback();
+  }, delay);
+}
+
 function syncPresenceStatus(force = false) {
-  if (!fbDb) return;
   const prof = loadProfile();
   const status = getCurrentPresenceStatus();
   const roomCode = state.vs.roomCode || null;
   const sig = `${status}|${roomCode || ""}`;
-  if (!force && sig === lastPresenceSig) return;
-  lastPresenceSig = sig;
-  try {
-    fbDb.ref(`presence/${prof.id}`).update({
-      status,
-      deviceType: detectSiteDeviceType(),
-      roomCode,
-      updatedAt: firebase.database.ServerValue.TIMESTAMP
-    }).catch(() => {});
-  } catch {}
+  if (isWsLive()) {
+    if (!force && sig === lastPresenceSig) return;
+    lastPresenceSig = sig;
+    try {
+      fbDb.ref(`presence/${prof.id}`).update({
+        status,
+        deviceType: detectSiteDeviceType(),
+        roomCode,
+        transport: "ws",
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+      }).catch(() => {});
+    } catch {}
+  } else if (restFallbackActive) {
+    if (!force && sig === lastPresenceSig) return;
+    sendRestPresence();
+  }
 }
 
 function showAdminToast(text) {
@@ -239,7 +374,6 @@ function showAdminChatInviteToast(chat) {
   if (!wrap || !chat) return;
   removeAdminChatInviteToast();
   const prof = loadProfile();
-  const chatRef = fbDb.ref(`adminChats/${prof.id}`);
   const toast = document.createElement("div");
   toast.id = "admin-chat-invite-toast";
   toast.className = "admin-toast";
@@ -259,12 +393,26 @@ function showAdminChatInviteToast(chat) {
     acceptBtn.addEventListener("click", () => {
       acceptBtn.disabled = true;
       if (declineBtn) declineBtn.disabled = true;
-      chatRef.onDisconnect().remove().then(() => {
-        return chatRef.update({
-          status: "active",
-          acceptedAt: firebase.database.ServerValue.TIMESTAMP
-        });
-      }).catch(() => {});
+      if (isWsLive()) {
+        const chatRef = fbDb.ref(`adminChats/${prof.id}`);
+        chatRef.onDisconnect().remove().then(() => {
+          return chatRef.update({
+            status: "active",
+            acceptedAt: firebase.database.ServerValue.TIMESTAMP
+          });
+        }).catch(() => {});
+      } else {
+        fetch(`${getFbRestBase()}/adminChats/${encodeURIComponent(prof.id)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: "active",
+            acceptedAt: { ".sv": "timestamp" }
+          })
+        }).then(() => {
+          pollRestAdminEvents();
+        }).catch(() => {});
+      }
     });
   }
   if (declineBtn) {
@@ -272,7 +420,15 @@ function showAdminChatInviteToast(chat) {
       if (acceptBtn) acceptBtn.disabled = true;
       declineBtn.disabled = true;
       removeAdminChatInviteToast();
-      chatRef.update({ status: "declined" }).catch(() => {});
+      if (isWsLive()) {
+        fbDb.ref(`adminChats/${prof.id}`).update({ status: "declined" }).catch(() => {});
+      } else {
+        fetch(`${getFbRestBase()}/adminChats/${encodeURIComponent(prof.id)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "declined" })
+        }).catch(() => {});
+      }
     });
   }
   wrap.appendChild(toast);
@@ -317,28 +473,47 @@ function bindPlayerAdminChatUI() {
 
   closeBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!fbDb) return;
     const prof = loadProfile();
-    const ref = fbDb.ref(`adminChats/${prof.id}`);
     playerAdminChatSelfEnded = true;
     widget.classList.add("hidden");
-    ref.onDisconnect().cancel().catch(() => {});
-    ref.remove().catch(() => {});
+    if (isWsLive()) {
+      const ref = fbDb.ref(`adminChats/${prof.id}`);
+      ref.onDisconnect().cancel().catch(() => {});
+      ref.remove().catch(() => {});
+    } else {
+      fetch(`${getFbRestBase()}/adminChats/${encodeURIComponent(prof.id)}.json`, {
+        method: "DELETE"
+      }).catch(() => {});
+      handleAdminChatSnapshot(null);
+    }
   });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!fbDb || playerAdminChatStatus !== "active") return;
+    if (playerAdminChatStatus !== "active") return;
     const text = String(input.value || "").trim().slice(0, 240);
     if (!text) return;
     const prof = loadProfile();
     input.value = "";
     try {
-      await fbDb.ref(`adminChats/${prof.id}/messages`).push({
-        sender: "player",
-        text,
-        ts: firebase.database.ServerValue.TIMESTAMP
-      });
+      if (isWsLive()) {
+        await fbDb.ref(`adminChats/${prof.id}/messages`).push({
+          sender: "player",
+          text,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+      } else {
+        await fetch(`${getFbRestBase()}/adminChats/${encodeURIComponent(prof.id)}/messages.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sender: "player",
+            text,
+            ts: { ".sv": "timestamp" }
+          })
+        });
+        pollRestAdminEvents();
+      }
     } catch {}
     input.focus();
   });
@@ -350,9 +525,8 @@ function handleAdminChatSnapshot(chat) {
   const dot = $("admin-chat-unread-dot");
   const input = $("player-admin-chat-input");
   const minBtn = $("admin-chat-min-btn");
-  if (!fbDb) return;
   const prof = loadProfile();
-  const chatRef = fbDb.ref(`adminChats/${prof.id}`);
+  const chatRef = fbDb ? fbDb.ref(`adminChats/${prof.id}`) : null;
 
   if (!chat || chat.status === "declined") {
     removeAdminChatInviteToast();
@@ -370,7 +544,7 @@ function handleAdminChatSnapshot(chat) {
     }
     if (dot) dot.classList.add("hidden");
     if (minBtn) minBtn.textContent = "—";
-    chatRef.onDisconnect().cancel().catch(() => {});
+    if (chatRef && fbWsConnected) chatRef.onDisconnect().cancel().catch(() => {});
     return;
   }
 
@@ -389,7 +563,7 @@ function handleAdminChatSnapshot(chat) {
     removeAdminChatInviteToast();
     const justActivated = playerAdminChatStatus !== "active";
     if (justActivated) {
-      chatRef.onDisconnect().remove().catch(() => {});
+      if (chatRef && fbWsConnected) chatRef.onDisconnect().remove().catch(() => {});
       playerAdminChatMinimized = false;
       if (widget) {
         widget.classList.remove("minimized");
@@ -439,20 +613,32 @@ function handleAdminChatSnapshot(chat) {
 
 function initLiveClientFeatures() {
   if (presenceInitDone) return;
-  if (!initFirebase()) return;
   presenceInitDone = true;
   bindPlayerAdminChatUI();
+
+  if (!initFirebase()) {
+    startRestFallback();
+    return;
+  }
+
   const prof = loadProfile();
   const myPresenceRef = fbDb.ref(`presence/${prof.id}`);
   const myAdminChatRef = fbDb.ref(`adminChats/${prof.id}`);
+  scheduleRestFallback(REST_FALLBACK_DELAY_MS);
 
   fbDb.ref(".info/connected").on("value", (snap) => {
-    if (snap.val() !== true) return;
-    myPresenceRef.onDisconnect().remove().then(() => {
-      syncPresenceStatus(true);
-    }).catch(() => {});
-    if (playerAdminChatStatus === "active") {
-      myAdminChatRef.onDisconnect().remove().catch(() => {});
+    if (snap.val() === true) {
+      fbWsConnected = true;
+      stopRestFallback();
+      myPresenceRef.onDisconnect().remove().then(() => {
+        syncPresenceStatus(true);
+      }).catch(() => {});
+      if (playerAdminChatStatus === "active") {
+        myAdminChatRef.onDisconnect().remove().catch(() => {});
+      }
+    } else {
+      fbWsConnected = false;
+      scheduleRestFallback(REST_FALLBACK_DELAY_MS);
     }
   });
 
@@ -736,6 +922,7 @@ function subscribeToRoom(code, chatAllowed = false) {
     const room = snap.val();
     if (!room) {
       // Room deleted (host left lobby)
+      releaseRoomLease();
       cleanupLocalVsState();
       if (state.screen === "vs-lobby" || state.screen === "game" || state.screen === "vs-end") {
         $("vs-menu-error").textContent = "Kurucu odayı kapattı.";
@@ -745,6 +932,54 @@ function subscribeToRoom(code, chatAllowed = false) {
     }
     handleRoomSnapshot(room);
   });
+}
+
+function releaseRoomLease() {
+  const slot = state.vs.leaseSlot;
+  state.vs.leaseSlot = null;
+  if (slot === null || slot === undefined || !fbDb) return;
+  try {
+    const leaseRef = fbDb.ref(`roomLeases/${slot}`);
+    leaseRef.onDisconnect().cancel().catch(() => {});
+    leaseRef.remove().catch(() => {});
+  } catch {}
+}
+
+async function acquireRoomLease() {
+  if (!fbDb) return { ok: true, slot: null };
+  try {
+    const snap = await fbDb.ref("roomLeases").once("value");
+    const leases = snap.val() || {};
+    const now = getServerNow();
+    const candidates = [];
+    for (let i = 0; i < VS_MAX_ACTIVE_ROOMS; i++) {
+      const ts = leases[i];
+      if (!ts || (now - Number(ts)) > VS_STALE_ROOM_MS) {
+        candidates.push(i);
+      }
+    }
+    if (candidates.length === 0) {
+      return { ok: false, full: true };
+    }
+    for (let attempt = 0; attempt < Math.min(3, candidates.length); attempt++) {
+      const slot = candidates[attempt];
+      const leaseRef = fbDb.ref(`roomLeases/${slot}`);
+      const res = await leaseRef.transaction((curr) => {
+        if (curr && (getServerNow() - Number(curr)) <= VS_STALE_ROOM_MS) return;
+        return firebase.database.ServerValue.TIMESTAMP;
+      });
+      if (res.committed) {
+        leaseRef.onDisconnect().remove().catch(() => {});
+        return { ok: true, slot };
+      }
+    }
+    return { ok: false, full: true };
+  } catch (err) {
+    if (err && err.code === "PERMISSION_DENIED") {
+      return { ok: true, slot: null };
+    }
+    throw err;
+  }
 }
 
 function cleanupLocalVsState() {
@@ -796,6 +1031,7 @@ function leaveVsRoom(returnHome = true, opts = {}) {
       const otherConnected = hasOtherConnectedPlayer(room, prof.id);
       if (!otherConnected || (isHost && room.status === "lobby")) {
         ref.remove();
+        releaseRoomLease();
       } else if (!isHost && room.status === "lobby") {
         const leaveUpdates = {
           guestId: null,
@@ -819,6 +1055,15 @@ function leaveVsRoom(returnHome = true, opts = {}) {
 
 async function createVsRoom() {
   $("vs-menu-error").textContent = "";
+  try {
+    const lastCreatedAt = Number(localStorage.getItem(VS_ROOM_COOLDOWN_KEY) || 0);
+    const remainMs = VS_ROOM_CREATE_COOLDOWN_MS - (Date.now() - lastCreatedAt);
+    if (lastCreatedAt > 0 && remainMs > 0) {
+      const remainSec = Math.max(1, Math.ceil(remainMs / 1000));
+      $("vs-menu-error").textContent = `Yeni oda açmak için ${remainSec} sn bekle.`;
+      return;
+    }
+  } catch {}
   const allowed = await checkOnlineEnabledOnce();
   if (!allowed) {
     $("vs-menu-error").textContent = "1v1 modu şu an geçici olarak kapalı.";
@@ -832,7 +1077,15 @@ async function createVsRoom() {
   btn.disabled = true;
   btn.textContent = "Oda kuruluyor...";
 
+  let acquiredSlot = null;
   try {
+    const lease = await acquireRoomLease();
+    if (!lease.ok) {
+      $("vs-menu-error").textContent = `Şu an maksimum aktif oda sayısına (${VS_MAX_ACTIVE_ROOMS}) ulaşıldı. Biraz sonra tekrar dene.`;
+      return;
+    }
+    acquiredSlot = lease.slot;
+
     const prof = loadProfile();
     let createdCode = null;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -868,14 +1121,26 @@ async function createVsRoom() {
     }
 
     if (!createdCode) {
+      if (acquiredSlot !== null) {
+        fbDb.ref(`roomLeases/${acquiredSlot}`).onDisconnect().cancel().catch(() => {});
+        fbDb.ref(`roomLeases/${acquiredSlot}`).remove().catch(() => {});
+        acquiredSlot = null;
+      }
       $("vs-menu-error").textContent = "Oda oluşturulamadı, tekrar dene.";
       return;
     }
 
+    state.vs.leaseSlot = acquiredSlot;
+    acquiredSlot = null;
+    try { localStorage.setItem(VS_ROOM_COOLDOWN_KEY, String(Date.now())); } catch {}
     state.vs.isHost = true;
     subscribeToRoom(createdCode, false);
     showScreen("vs-lobby");
   } catch (err) {
+    if (acquiredSlot !== null) {
+      fbDb.ref(`roomLeases/${acquiredSlot}`).onDisconnect().cancel().catch(() => {});
+      fbDb.ref(`roomLeases/${acquiredSlot}`).remove().catch(() => {});
+    }
     $("vs-menu-error").textContent = (err && err.code === "PERMISSION_DENIED")
       ? "Firebase yazma/okuma izni kapalı (Rules kontrol et)."
       : "Oda kurulurken hata oluştu.";
@@ -2295,6 +2560,9 @@ window.addEventListener("orientationchange", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     syncPresenceStatus(true);
+    if (restFallbackActive) {
+      pollRestAdminEvents();
+    }
     if (state.vs.roomRef && state.vs.roomData) {
       restoreVsPresenceIfPresent(state.vs.roomData, true);
     }
