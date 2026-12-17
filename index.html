@@ -3673,6 +3673,7 @@
     const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const VS_SYNC_LEAD_MS = 350;
     const VS_DUEL_WINDOW_MS = 400;
+    const VS_STALE_ROOM_MS = 3 * 60 * 60 * 1000;
     const TOURN_ADMIN_PIN = "1923";
     const TOURN_ADMIN_AUTH_KEY = "bayrak_tourn_admin_v1";
     const TOURN_NICK_KEY = "bayrak_tourn_nick_v1";
@@ -3856,7 +3857,8 @@
         lastChatSig: null,
         lastChatMs: 0,
         connectedRef: null,
-        connectedCb: null
+        connectedCb: null,
+        onDisconnectMode: null
       },
       tourn: {
         data: null,
@@ -5404,17 +5406,102 @@
       state.vs.connectedCb = null;
     }
 
-    function restoreVsPresenceIfPresent(room) {
+    function hasAnyConnectedPlayer(room) {
+      if (!room || !room.players) return false;
+      return Object.values(room.players).some((p) => p && p.connected !== false);
+    }
+
+    function hasOtherConnectedPlayer(room, myId) {
+      if (!room || !room.players) return false;
+      return Object.entries(room.players).some(
+        ([pid, p]) => pid !== myId && p && p.connected !== false
+      );
+    }
+
+    function getRoomLastActivityMs(room) {
+      let latest = Number(room && (room.lastActivityAt || room.createdAt)) || 0;
+      if (room && room.match && room.match.roundStartedAt) {
+        latest = Math.max(latest, Number(room.match.roundStartedAt) || 0);
+      }
+      if (room && room.chat && typeof room.chat === "object") {
+        Object.values(room.chat).forEach((m) => {
+          if (m && m.ts) latest = Math.max(latest, Number(m.ts) || 0);
+        });
+      }
+      return latest;
+    }
+
+    function syncVsOnDisconnect(room, force = false) {
+      if (!state.vs.roomRef || !room || !room.players) return;
+      const prof = loadProfile();
+      if (!room.players[prof.id]) return;
+      const roomRef = state.vs.roomRef;
+      const myPlayerRef = roomRef.child("players").child(prof.id);
+      const desiredMode = hasOtherConnectedPlayer(room, prof.id) ? "player" : "room";
+      if (!force && state.vs.onDisconnectMode === desiredMode) return;
+      state.vs.onDisconnectMode = desiredMode;
+
+      if (desiredMode === "room") {
+        // Last connected player in the room: cancel child disconnect first so it cannot recreate a zombie node, then arm full room removal
+        myPlayerRef.onDisconnect().cancel().then(() => {
+          if (state.vs.roomRef === roomRef && state.vs.onDisconnectMode === "room") {
+            roomRef.onDisconnect().remove().catch(() => {});
+          }
+        }).catch(() => {});
+      } else {
+        // Another player is connected: cancel room removal first, then arm player-only offline update
+        roomRef.onDisconnect().cancel().then(() => {
+          if (state.vs.roomRef === roomRef && state.vs.onDisconnectMode === "player") {
+            myPlayerRef.onDisconnect().update({ connected: false, ready: false }).catch(() => {});
+          }
+        }).catch(() => {});
+      }
+    }
+
+    let vsSweepStarted = false;
+    async function sweepStaleVsRooms() {
+      if (vsSweepStarted) return;
+      vsSweepStarted = true;
+      try {
+        const base = FIREBASE_CONFIG.databaseURL.replace(/\/$/, "");
+        const res = await fetch(`${base}/rooms.json`);
+        if (!res.ok) return;
+        const rooms = await res.json();
+        if (!rooms || typeof rooms !== "object") return;
+        const now = fbDb ? getServerNow() : Date.now();
+        const removals = {};
+        let count = 0;
+        Object.entries(rooms).forEach(([code, room]) => {
+          if (!room || typeof room !== "object") {
+            removals[code] = null;
+            count++;
+            return;
+          }
+          if (hasAnyConnectedPlayer(room)) return;
+          const lastMs = getRoomLastActivityMs(room);
+          if (!lastMs || (now - lastMs) >= VS_STALE_ROOM_MS) {
+            removals[code] = null;
+            count++;
+          }
+        });
+        if (count > 0) {
+          await fetch(`${base}/rooms.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(removals)
+          });
+        }
+      } catch {}
+    }
+
+    function restoreVsPresenceIfPresent(room, forceSync = false) {
       if (!state.vs.roomRef || !room || !room.players) return;
       const prof = loadProfile();
       const me = room.players[prof.id];
       if (!me) return;
-      const myPlayerRef = state.vs.roomRef.child("players").child(prof.id);
-      try {
-        myPlayerRef.onDisconnect().update({ connected: false, ready: false });
-      } catch {}
+      syncVsOnDisconnect(room, forceSync);
       if (me.connected === false) {
-        myPlayerRef.update({ connected: true }).catch(() => {});
+        state.vs.roomRef.child("players").child(prof.id).update({ connected: true }).catch(() => {});
       }
     }
 
@@ -5435,18 +5522,20 @@
       state.vs.resolvingTimeoutKey = null;
       state.vs.lastChatSig = null;
       state.vs.lastChatMs = 0;
+      state.vs.onDisconnectMode = null;
       flagImg.style.visibility = "";
 
       state.vs.connectedRef = fbDb.ref(".info/connected");
       state.vs.connectedCb = (snap) => {
         if (snap.val() !== true || !state.vs.roomRef) return;
-        const myPlayerRef = state.vs.roomRef.child("players").child(prof.id);
-        myPlayerRef.onDisconnect().update({ connected: false, ready: false }).then(() => {
-          const r = state.vs.roomData;
-          if (r && r.players && r.players[prof.id] && r.players[prof.id].connected === false) {
-            myPlayerRef.update({ connected: true }).catch(() => {});
-          }
-        }).catch(() => {});
+        const r = state.vs.roomData;
+        if (r && r.players && r.players[prof.id]) {
+          restoreVsPresenceIfPresent(r, true);
+        } else {
+          state.vs.onDisconnectMode = "player";
+          state.vs.roomRef.child("players").child(prof.id)
+            .onDisconnect().update({ connected: false, ready: false }).catch(() => {});
+        }
       };
       state.vs.connectedRef.on("value", state.vs.connectedCb);
 
@@ -5472,6 +5561,7 @@
       if (state.vs.roomRef) {
         try {
           const prof = loadProfile();
+          state.vs.roomRef.onDisconnect().cancel();
           state.vs.roomRef.child("players").child(prof.id).onDisconnect().cancel();
           state.vs.roomRef.off();
         } catch {}
@@ -5488,6 +5578,7 @@
       state.vs.resolvingTimeoutKey = null;
       state.vs.lastChatSig = null;
       state.vs.lastChatMs = 0;
+      state.vs.onDisconnectMode = null;
       flagImg.style.visibility = "";
       $("vs-lobby-chat-input").value = "";
       $("vs-end-chat-input").value = "";
@@ -5507,7 +5598,8 @@
 
       if (ref && room) {
         try {
-          if (isHost && room.status === "lobby") {
+          const otherConnected = hasOtherConnectedPlayer(room, prof.id);
+          if (!otherConnected || (isHost && room.status === "lobby")) {
             ref.remove();
           } else if (!isHost && room.status === "lobby") {
             const leaveUpdates = {
@@ -5551,6 +5643,7 @@
             return {
               code: candidate,
               createdAt: firebase.database.ServerValue.TIMESTAMP,
+              lastActivityAt: firebase.database.ServerValue.TIMESTAMP,
               status: "lobby",
               hostId: prof.id,
               guestId: null,
@@ -5658,6 +5751,7 @@
             connected: true,
             ready: false
           };
+          curr.lastActivityAt = firebase.database.ServerValue.TIMESTAMP;
           return curr;
         });
 
@@ -5866,6 +5960,7 @@
 
       const updates = {
         status: "playing",
+        lastActivityAt: firebase.database.ServerValue.TIMESTAMP,
         match: {
           deck,
           roundIdx: 0,
@@ -7920,7 +8015,7 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         if (state.vs.roomRef && state.vs.roomData) {
-          restoreVsPresenceIfPresent(state.vs.roomData);
+          restoreVsPresenceIfPresent(state.vs.roomData, true);
         }
         if (state.tourn.joined && state.tourn.data) {
           restoreTournPresence(state.tourn.data);
@@ -7933,6 +8028,7 @@
     updateStartBestBadge();
     syncKeyboardViewport();
     initTournamentWatcher();
+    setTimeout(sweepStaleVsRooms, 2500);
 
     const urlParams = new URLSearchParams(location.search);
     const urlRoomCode = urlParams.get("oda");
