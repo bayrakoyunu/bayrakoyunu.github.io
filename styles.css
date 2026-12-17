@@ -2163,6 +2163,7 @@ body {
 }
 
 .vs-chat-msg {
+  width: fit-content;
   max-width: 85%;
   padding: 4px 9px;
   border-radius: 10px;
@@ -2572,9 +2573,14 @@ body.kbd-open .status-line {
   padding: 8px 10px 10px;
 }
 .admin-chat-widget-msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
   height: 175px;
   max-height: 175px;
   margin-bottom: 8px;
+  padding-right: 4px;
 }
 @keyframes adminToastIn {
   from {
