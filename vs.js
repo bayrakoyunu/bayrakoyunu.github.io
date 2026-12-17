@@ -1455,10 +1455,11 @@ async function acceptAdminGameInvite(rawCode) {
   const keepSync = () => {};
   ref.on("value", keepSync);
   try {
+    const isSecretChat = await isChatRoomCode(code);
     let rejectReason = null;
     const res = await ref.transaction((curr) => {
       rejectReason = null;
-      if (curr === null) {
+      if (!curr || !hasAnyConnectedPlayer(curr)) {
         return {
           code,
           createdAt: firebase.database.ServerValue.TIMESTAMP,
@@ -1512,7 +1513,7 @@ async function acceptAdminGameInvite(rawCode) {
     }
     const room = res.snapshot.val();
     state.vs.isHost = Boolean(room && room.hostId === prof.id);
-    subscribeToRoom(code, false);
+    subscribeToRoom(code, isSecretChat);
     showScreen("vs-lobby");
   } catch {
     showAdminToast("Davet edilen odaya bağlanırken hata oluştu.");
@@ -1534,8 +1535,9 @@ async function createOrClaimHostedRoom(rawCode) {
   const keepSync = () => {};
   ref.on("value", keepSync);
   try {
+    const isSecretChat = await isChatRoomCode(code);
     const res = await ref.transaction((curr) => {
-      if (curr === null) {
+      if (!curr || !hasAnyConnectedPlayer(curr)) {
         return {
           code,
           createdAt: firebase.database.ServerValue.TIMESTAMP,
@@ -1581,7 +1583,7 @@ async function createOrClaimHostedRoom(rawCode) {
     state.vs.leaseSlot = acquiredSlot;
     acquiredSlot = null;
     state.vs.isHost = true;
-    subscribeToRoom(code, false);
+    subscribeToRoom(code, isSecretChat);
     showScreen("vs-lobby");
   } catch {
     if (acquiredSlot !== null) {

@@ -314,6 +314,10 @@
       background-color: rgba(122, 168, 232, 0.24);
       border-color: rgba(122, 168, 232, 0.65);
     }
+    .admin-btn-xs {
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
     .admin-pinned-box {
       display: flex;
       flex-direction: column;
@@ -840,6 +844,7 @@
     const REST_PRESENCE_PRUNE_MS = 120000;
     const MAX_ACTIVE_ROOMS = 25;
     const INVITE_ROOM_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const SPECIAL_INVITE_CODE = String.fromCharCode(65, 69, 49, 52, 56);
 
     const $ = (id) => document.getElementById(id);
 
@@ -1246,7 +1251,8 @@
               <div class="admin-room-meta">${escapeHtml(g.targetPid)} · ${escapeHtml(ageTxt)}</div>
             </div>
             <div class="admin-room-actions">
-              <button type="button" class="admin-btn-sm admin-btn-invite admin-invite-game-btn" data-player-id="${escapeHtml(g.targetPid)}">🎮 Oyuna Çağır</button>
+              <button type="button" class="admin-btn-sm admin-btn-xs admin-btn-invite admin-invite-game-btn" data-player-id="${escapeHtml(g.targetPid)}" data-invite-mode="special" title="Özel sohbetli odaya çağır">🎮 ${SPECIAL_INVITE_CODE}</button>
+              <button type="button" class="admin-btn-sm admin-btn-xs admin-btn-invite admin-invite-game-btn" data-player-id="${escapeHtml(g.targetPid)}" data-invite-mode="random" title="Rastgele odaya çağır">🎲 Random</button>
               <button type="button" class="${chatBtnCls}" data-player-id="${escapeHtml(g.targetPid)}">${chatBtnTxt}</button>
               <button type="button" class="admin-btn-sm admin-btn-ok admin-msg-player-btn" data-player-id="${escapeHtml(g.targetPid)}">Mesaj</button>
             </div>
@@ -1960,7 +1966,7 @@
         const pid = inviteBtn.dataset.playerId;
         const group = currentPresenceGroups.get(pid);
         const pids = group && group.pids && group.pids.length > 0 ? group.pids : [pid];
-        const code = genInviteRoomCode();
+        const code = inviteBtn.dataset.inviteMode === "special" ? SPECIAL_INVITE_CODE : genInviteRoomCode();
         const hostUrl = `../?kur=${encodeURIComponent(code)}`;
         window.open(hostUrl, "_blank", "noopener");
         activeGameInvite = { pids, code };
