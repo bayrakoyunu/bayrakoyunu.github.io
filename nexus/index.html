@@ -318,6 +318,93 @@
       background-color: #262621;
       color: #ffffff;
     }
+    .admin-btn-warn {
+      border-color: rgba(212, 169, 78, 0.42);
+      background-color: rgba(212, 169, 78, 0.14);
+      color: #f3d085;
+    }
+    .admin-btn-warn:hover:not(:disabled) {
+      background-color: rgba(212, 169, 78, 0.24);
+      border-color: rgba(212, 169, 78, 0.65);
+    }
+    .admin-chat-panel {
+      background-color: var(--bg-card);
+      border: 1px solid rgba(140, 184, 159, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .admin-chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .admin-chat-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .admin-chat-status {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .admin-chat-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .admin-chat-messages {
+      max-height: 210px;
+      min-height: 90px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 8px 0;
+      padding: 8px;
+      border-radius: 10px;
+      background-color: var(--bg-stage);
+      scrollbar-width: thin;
+      scrollbar-color: #35352f transparent;
+    }
+    .admin-chat-msg {
+      max-width: 82%;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.32;
+      word-break: break-word;
+    }
+    .admin-chat-msg:first-child {
+      margin-top: auto;
+    }
+    .admin-chat-msg.me {
+      align-self: flex-end;
+      background-color: #1e2b23;
+      border: 1px solid #354f3f;
+      color: #eef7f1;
+    }
+    .admin-chat-msg.other {
+      align-self: flex-start;
+      background-color: #1f1f1c;
+      border: 1px solid #2e2e29;
+      color: var(--text-main);
+    }
+    .admin-chat-empty {
+      margin: auto;
+      font-size: 12px;
+      color: var(--text-dim);
+      text-align: center;
+    }
+    .admin-chat-form {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
     @media (max-width: 560px) {
       .admin-kpi-grid {
         grid-template-columns: 1fr;
@@ -407,6 +494,25 @@
           <button type="submit" class="admin-btn-sm admin-btn-ok" id="direct-msg-send-btn">Gönder</button>
           <button type="button" class="admin-btn-sm" id="direct-msg-cancel-btn">İptal</button>
         </form>
+        <div class="admin-chat-panel hidden" id="admin-chat-panel">
+          <div class="admin-chat-head">
+            <div class="admin-chat-head-left">
+              <span class="admin-room-tag" id="admin-chat-target">Sohbet: —</span>
+              <span class="admin-chat-status" id="admin-chat-status">Bekleniyor...</span>
+            </div>
+            <div class="admin-chat-head-actions">
+              <button type="button" class="admin-btn-sm admin-btn-danger" id="admin-chat-end-btn">İsteği İptal Et</button>
+              <button type="button" class="admin-btn-sm" id="admin-chat-hide-btn" title="Paneli Gizle" aria-label="Paneli Gizle">✕</button>
+            </div>
+          </div>
+          <div class="admin-chat-messages" id="admin-chat-messages">
+            <div class="admin-chat-empty">Oyuncunun yanıtı bekleniyor...</div>
+          </div>
+          <form class="admin-chat-form" id="admin-chat-form">
+            <input type="text" id="admin-chat-input" class="admin-inline-input" maxlength="240" autocomplete="off" placeholder="Mesaj yaz..." disabled />
+            <button type="submit" class="admin-btn-sm admin-btn-ok" id="admin-chat-send-btn" disabled>Gönder</button>
+          </form>
+        </div>
         <div class="admin-rooms-list" id="presence-list">
           <div class="empty-state" style="padding: 16px;">Şu an sitede aktif oyuncu yok.</div>
         </div>
@@ -585,7 +691,11 @@
     let currentTournamentEnabled = true;
     let currentRooms = {};
     let currentSessions = {};
+    let lastPresenceObj = {};
+    let currentAdminChats = {};
     let selectedPresenceId = null;
+    let activeAdminChatId = null;
+    let lastRenderedAdminChatMsgCount = -1;
     let clearAllConfirmTimer = null;
     let clearAllConfirming = false;
     let watchersAttached = false;
@@ -801,7 +911,8 @@
     }
 
     function renderPresence(presenceObj) {
-      const obj = presenceObj && typeof presenceObj === "object" ? presenceObj : {};
+      lastPresenceObj = presenceObj && typeof presenceObj === "object" ? presenceObj : {};
+      const obj = lastPresenceObj;
       const entries = Object.entries(obj)
         .filter(([, p]) => p && typeof p === "object")
         .sort((a, b) => (Number(b[1].updatedAt) || 0) - (Number(a[1].updatedAt) || 0));
@@ -837,6 +948,18 @@
         const stTxt = statusLabels[p.status] || "Menü";
         const roomTag = p.roomCode ? `<span class="admin-room-tag">Oda: ${escapeHtml(p.roomCode)}</span>` : "";
         const ageTxt = formatRelativeAge(Number(p.updatedAt) || 0);
+        const chatState = currentAdminChats[pid] && currentAdminChats[pid].status;
+        let chatBtnCls = "admin-btn-sm admin-chat-player-btn";
+        let chatBtnTxt = "Sohbet İsteği";
+        if (chatState === "active") {
+          chatBtnCls = "admin-btn-sm admin-btn-ok admin-chat-player-btn";
+          chatBtnTxt = "💬 Sohbeti Aç";
+        } else if (chatState === "pending") {
+          chatBtnCls = "admin-btn-sm admin-btn-warn admin-chat-player-btn";
+          chatBtnTxt = "Bekleniyor...";
+        } else if (chatState === "declined") {
+          chatBtnTxt = "Tekrar İste";
+        }
         return `
           <div class="admin-room-row">
             <div class="admin-room-main">
@@ -846,10 +969,88 @@
               </div>
               <div class="admin-room-meta">${escapeHtml(pid)} · ${escapeHtml(ageTxt)}</div>
             </div>
-            <button type="button" class="admin-btn-sm admin-btn-ok admin-msg-player-btn" data-player-id="${escapeHtml(pid)}">Mesaj</button>
+            <div class="admin-room-actions">
+              <button type="button" class="${chatBtnCls}" data-player-id="${escapeHtml(pid)}">${chatBtnTxt}</button>
+              <button type="button" class="admin-btn-sm admin-btn-ok admin-msg-player-btn" data-player-id="${escapeHtml(pid)}">Mesaj</button>
+            </div>
           </div>
         `;
       }).join("");
+    }
+
+    function renderAdminChatPanel() {
+      const panel = $("admin-chat-panel");
+      if (!activeAdminChatId) {
+        panel.classList.add("hidden");
+        lastRenderedAdminChatMsgCount = -1;
+        return;
+      }
+      panel.classList.remove("hidden");
+      $("admin-chat-target").textContent = `Sohbet: ${activeAdminChatId}`;
+      const chat = currentAdminChats[activeAdminChatId];
+      const statusEl = $("admin-chat-status");
+      const endBtn = $("admin-chat-end-btn");
+      const msgsEl = $("admin-chat-messages");
+      const inputEl = $("admin-chat-input");
+      const sendBtn = $("admin-chat-send-btn");
+
+      if (!chat) {
+        statusEl.textContent = "Sohbet sonlandırıldı.";
+        endBtn.textContent = "Kapat";
+        inputEl.disabled = true;
+        sendBtn.disabled = true;
+        lastRenderedAdminChatMsgCount = -1;
+        if (!msgsEl.children.length) {
+          msgsEl.innerHTML = `<div class="admin-chat-empty">Sohbet sonlandırıldı.</div>`;
+        }
+        return;
+      }
+
+      if (chat.status === "pending") {
+        statusEl.textContent = "İstek gönderildi · oyuncunun yanıtı bekleniyor...";
+        endBtn.textContent = "İsteği İptal Et";
+        inputEl.disabled = true;
+        sendBtn.disabled = true;
+        lastRenderedAdminChatMsgCount = -1;
+        msgsEl.innerHTML = `<div class="admin-chat-empty">Oyuncunun kabul etmesi bekleniyor...</div>`;
+        return;
+      }
+
+      if (chat.status === "declined") {
+        statusEl.textContent = "Oyuncu sohbet isteğini reddetti.";
+        endBtn.textContent = "Kapat";
+        inputEl.disabled = true;
+        sendBtn.disabled = true;
+        lastRenderedAdminChatMsgCount = -1;
+        msgsEl.innerHTML = `<div class="admin-chat-empty">İstek reddedildi.</div>`;
+        return;
+      }
+
+      statusEl.textContent = "Canlı sohbet aktif";
+      endBtn.textContent = "Sohbeti Bitir";
+      inputEl.disabled = false;
+      sendBtn.disabled = false;
+
+      const rawMsgs = chat.messages && typeof chat.messages === "object"
+        ? Object.entries(chat.messages).map(([k, m]) => ({ key: k, ...(m || {}) }))
+        : [];
+      rawMsgs.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0) || String(a.key).localeCompare(String(b.key)));
+
+      if (rawMsgs.length === 0) {
+        msgsEl.innerHTML = `<div class="admin-chat-empty">Sohbet başladı. İlk mesajı yazabilirsin.</div>`;
+        lastRenderedAdminChatMsgCount = 0;
+        return;
+      }
+
+      const prevCount = lastRenderedAdminChatMsgCount;
+      msgsEl.innerHTML = rawMsgs.map((m) => {
+        const cls = m.sender === "admin" ? "me" : "other";
+        return `<div class="admin-chat-msg ${cls}">${escapeHtml(m.text || "")}</div>`;
+      }).join("");
+      if (rawMsgs.length !== prevCount) {
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+        lastRenderedAdminChatMsgCount = rawMsgs.length;
+      }
     }
 
     function renderStats(stats) {
@@ -958,6 +1159,16 @@
         renderPresence(snap.val());
       }, showDbError);
 
+      fbDb.ref("adminChats").on("value", (snap) => {
+        currentAdminChats = snap.val() || {};
+        if (!activeAdminChatId) {
+          const activeEntry = Object.entries(currentAdminChats).find(([, c]) => c && c.status === "active");
+          if (activeEntry) activeAdminChatId = activeEntry[0];
+        }
+        renderPresence(lastPresenceObj);
+        renderAdminChatPanel();
+      }, showDbError);
+
       fbDb.ref("stats").on("value", (snap) => {
         renderStats(snap.val());
       }, showDbError);
@@ -997,6 +1208,7 @@
       fbDb.ref("config/onlineEnabled").off();
       fbDb.ref("config/tournamentEnabled").off();
       fbDb.ref("presence").off();
+      fbDb.ref("adminChats").off();
       fbDb.ref("stats").off();
       fbDb.ref("rooms").off();
       fbDb.ref("tournament/active").off();
@@ -1409,9 +1621,12 @@
         detachWatchers();
         resetClearAllConfirm();
         currentSessions = {};
+        currentAdminChats = {};
         selectedPresenceId = null;
+        activeAdminChatId = null;
         justLoggedIn = false;
         $("direct-msg-form").classList.add("hidden");
+        $("admin-chat-panel").classList.add("hidden");
         $("admin-dashboard").classList.add("hidden");
         $("admin-logout-btn").classList.add("hidden");
         $("admin-lock").classList.remove("hidden");
@@ -1520,12 +1735,76 @@
     });
 
     $("presence-list").addEventListener("click", (e) => {
+      const chatBtn = e.target && e.target.closest(".admin-chat-player-btn");
+      if (chatBtn && chatBtn.dataset.playerId) {
+        if (!fbAuth.currentUser) return;
+        const pid = chatBtn.dataset.playerId;
+        activeAdminChatId = pid;
+        selectedPresenceId = null;
+        $("direct-msg-form").classList.add("hidden");
+        const existing = currentAdminChats[pid];
+        if (!existing || (existing.status !== "pending" && existing.status !== "active")) {
+          fbDb.ref(`adminChats/${pid}`).set({
+            id: genNoticeId(),
+            status: "pending",
+            createdAt: firebase.database.ServerValue.TIMESTAMP
+          }).catch(showDbError);
+        }
+        renderAdminChatPanel();
+        if (currentAdminChats[pid] && currentAdminChats[pid].status === "active") {
+          $("admin-chat-input").focus();
+        }
+        return;
+      }
       const btn = e.target && e.target.closest(".admin-msg-player-btn");
       if (!btn || !btn.dataset.playerId) return;
       selectedPresenceId = btn.dataset.playerId;
       $("direct-msg-target").textContent = `Hedef: ${selectedPresenceId}`;
       $("direct-msg-form").classList.remove("hidden");
       $("direct-msg-input").focus();
+    });
+
+    $("admin-chat-hide-btn").addEventListener("click", () => {
+      const pid = activeAdminChatId;
+      if (pid && currentAdminChats[pid] && currentAdminChats[pid].status === "declined" && fbAuth.currentUser) {
+        fbDb.ref(`adminChats/${pid}`).remove().catch(showDbError);
+      }
+      activeAdminChatId = null;
+      renderAdminChatPanel();
+    });
+
+    $("admin-chat-end-btn").addEventListener("click", () => {
+      const pid = activeAdminChatId;
+      if (pid && currentAdminChats[pid] && fbAuth.currentUser) {
+        fbDb.ref(`adminChats/${pid}`).remove().catch(showDbError);
+      }
+      activeAdminChatId = null;
+      renderAdminChatPanel();
+    });
+
+    $("admin-chat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!fbAuth.currentUser || !activeAdminChatId) return;
+      const chat = currentAdminChats[activeAdminChatId];
+      if (!chat || chat.status !== "active") return;
+      const input = $("admin-chat-input");
+      const text = String(input.value || "").trim().slice(0, 240);
+      if (!text) return;
+      const sendBtn = $("admin-chat-send-btn");
+      sendBtn.disabled = true;
+      try {
+        await fbDb.ref(`adminChats/${activeAdminChatId}/messages`).push({
+          sender: "admin",
+          text,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+        input.value = "";
+      } catch (err) {
+        showDbError(err);
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
     });
 
     $("direct-msg-cancel-btn").addEventListener("click", () => {

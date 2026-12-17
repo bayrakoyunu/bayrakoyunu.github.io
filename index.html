@@ -562,6 +562,25 @@
 
   <div id="admin-toast-container" class="admin-toast-container" aria-live="polite"></div>
 
+  <div id="admin-chat-widget" class="admin-chat-widget hidden" aria-live="polite">
+    <div class="admin-chat-widget-head" id="admin-chat-widget-head">
+      <span class="admin-chat-widget-title">💬 Admin ile Sohbet <span id="admin-chat-unread-dot" class="admin-chat-unread-dot hidden"></span></span>
+      <div class="admin-chat-widget-actions">
+        <button type="button" class="admin-chat-icon-btn" id="admin-chat-min-btn" title="Küçült" aria-label="Küçült">—</button>
+        <button type="button" class="admin-chat-icon-btn danger" id="admin-chat-close-btn" title="Sohbeti Bitir" aria-label="Sohbeti Bitir">✕</button>
+      </div>
+    </div>
+    <div class="admin-chat-widget-body" id="admin-chat-widget-body">
+      <div class="vs-chat-messages admin-chat-widget-msgs" id="player-admin-chat-messages">
+        <div class="vs-chat-empty">Admin ile sohbet başladı.</div>
+      </div>
+      <form class="vs-chat-form" id="player-admin-chat-form">
+        <input type="text" id="player-admin-chat-input" class="vs-chat-input" maxlength="240" autocomplete="off" placeholder="Admine mesaj yaz..." />
+        <button type="submit" class="vs-chat-send">Gönder</button>
+      </form>
+    </div>
+  </div>
+
   <script src="./countries.js"></script>
   <script src="./game.js"></script>
   <script src="./vs.js"></script>
