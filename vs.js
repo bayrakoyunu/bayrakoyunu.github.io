@@ -268,20 +268,15 @@ async function pollRestAdminEvents() {
     const base = getFbRestBase();
     const devKey = `dev_${getSiteDeviceId()}`;
     const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : null));
-    const [annRes, pinGlobalRes, dirRes, devDirRes, chatRes] = await Promise.allSettled([
+    const [annRes, dirRes, devDirRes, chatRes] = await Promise.allSettled([
       getJson(`${base}/config/announcement.json`),
-      getJson(`${base}/config/persistentNotice.json`),
       getJson(`${base}/notifications/${encodeURIComponent(prof.id)}.json`),
       getJson(`${base}/notifications/${encodeURIComponent(devKey)}.json`),
       getJson(`${base}/adminChats/${encodeURIComponent(prof.id)}.json`)
     ]);
     if (!restFallbackActive) return;
-    if (annRes.status === "fulfilled" && annRes.value) {
-      handleIncomingAdminNotice(annRes.value, ADMIN_ANN_SEEN_KEY);
-    }
-    if (pinGlobalRes.status === "fulfilled") {
-      activeGlobalPinnedNotice = pinGlobalRes.value;
-      renderAdminPinnedNotices();
+    if (annRes.status === "fulfilled") {
+      handleGlobalAnnouncementPayload(annRes.value);
     }
     if (dirRes.status === "fulfilled") {
       handlePlayerNotificationsPayload(dirRes.value, "pid");
@@ -400,6 +395,22 @@ function handleIncomingAdminNotice(payload, storageKey) {
     sessionStorage.setItem(storageKey, idStr);
   } catch {}
   showAdminToast(payload.text);
+}
+
+function handleGlobalAnnouncementPayload(payload) {
+  if (!payload || typeof payload !== "object") {
+    activeGlobalPinnedNotice = null;
+    renderAdminPinnedNotices();
+    return;
+  }
+  const toastPayload = (payload.toast && payload.toast.id && payload.toast.text)
+    ? payload.toast
+    : ((payload.id && payload.text) ? payload : null);
+  if (toastPayload) {
+    handleIncomingAdminNotice(toastPayload, ADMIN_ANN_SEEN_KEY);
+  }
+  activeGlobalPinnedNotice = (payload.pinned && payload.pinned.text) ? payload.pinned : null;
+  renderAdminPinnedNotices();
 }
 
 function renderAdminPinnedNotices() {
@@ -805,12 +816,7 @@ function initLiveClientFeatures() {
   });
 
   fbDb.ref("config/announcement").on("value", (snap) => {
-    handleIncomingAdminNotice(snap.val(), ADMIN_ANN_SEEN_KEY);
-  });
-
-  fbDb.ref("config/persistentNotice").on("value", (snap) => {
-    activeGlobalPinnedNotice = snap.val();
-    renderAdminPinnedNotices();
+    handleGlobalAnnouncementPayload(snap.val());
   });
 
   fbDb.ref(`notifications/${prof.id}`).on("value", (snap) => {

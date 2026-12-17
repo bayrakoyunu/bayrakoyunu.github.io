@@ -1669,7 +1669,7 @@
         renderTournamentSwitch(snap.val());
       }, showDbError);
 
-      fbDb.ref("config/persistentNotice").on("value", (snap) => {
+      fbDb.ref("config/announcement/pinned").on("value", (snap) => {
         renderGlobalPinnedBanner(snap.val());
       }, showDbError);
 
@@ -1731,7 +1731,7 @@
       }
       fbDb.ref("config/onlineEnabled").off();
       fbDb.ref("config/tournamentEnabled").off();
-      fbDb.ref("config/persistentNotice").off();
+      fbDb.ref("config/announcement/pinned").off();
       fbDb.ref("notifications").off();
       fbDb.ref("presence").off();
       fbDb.ref("adminChats").off();
@@ -1891,7 +1891,7 @@
       const btn = $("broadcast-send-btn");
       btn.disabled = true;
       try {
-        await fbDb.ref("config/announcement").set({
+        await fbDb.ref("config/announcement/toast").set({
           id: genNoticeId(),
           text,
           ts: firebase.database.ServerValue.TIMESTAMP
@@ -1915,7 +1915,7 @@
       const btn = $("pinned-broadcast-send-btn");
       btn.disabled = true;
       try {
-        await fbDb.ref("config/persistentNotice").set({
+        await fbDb.ref("config/announcement/pinned").set({
           id: genNoticeId(),
           text,
           ts: firebase.database.ServerValue.TIMESTAMP
@@ -1932,7 +1932,7 @@
 
     $("pinned-broadcast-delete-btn").addEventListener("click", () => {
       if (!fbAuth.currentUser) return;
-      fbDb.ref("config/persistentNotice").remove().catch(showDbError);
+      fbDb.ref("config/announcement/pinned").remove().catch(showDbError);
     });
 
     $("direct-pins-list").addEventListener("click", (e) => {
