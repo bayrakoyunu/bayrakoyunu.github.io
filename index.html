@@ -2598,7 +2598,7 @@
       <button type="button" class="primary-btn" id="vs-start-match-btn" disabled>Oyuncu Bekleniyor...</button>
       <button type="button" class="primary-btn hidden" id="vs-guest-ready-btn">Hazırım</button>
       <div class="guest-wait-bar hidden" id="vs-guest-wait-bar">Kurucunun hazır vermesi bekleniyor...</div>
-      <div class="vs-chat-box" id="vs-lobby-chat" style="margin-top: 8px;">
+      <div class="vs-chat-box hidden" id="vs-lobby-chat" style="margin-top: 8px;">
         <div class="vs-chat-header">
           <span class="vs-chat-title">Oda Sohbeti</span>
         </div>
@@ -2743,7 +2743,7 @@
 
       <div class="history-list" id="vs-history-list"></div>
 
-      <div class="vs-chat-box" id="vs-end-chat" style="margin-bottom: 12px;">
+      <div class="vs-chat-box hidden" id="vs-end-chat" style="margin-bottom: 12px;">
         <div class="vs-chat-header">
           <span class="vs-chat-title">Oda Sohbeti</span>
         </div>
@@ -3050,6 +3050,17 @@
     const VS_SYNC_LEAD_MS = 350;
     const VS_DUEL_WINDOW_MS = 400;
     const VS_STALE_ROOM_MS = 3 * 60 * 60 * 1000;
+    const VS_CHAT_ROOM_SALT = "bayrak_chat_v1:";
+    const VS_CHAT_ROOM_HASHES = new Set([
+      "93f9051d6892ce5370a3d13453ad75753afbdd28226ba9d32ce4809f05cd5694",
+      "b48d16fcc889040eab3806c4ed0715f9c84be507978e68633084fc8550048868",
+      "35bdfa84bbd993f09ade43a5e182e454ce2722a67350b42516b4db264e5e6653"
+    ]);
+    const VS_CHAT_ROOM_FALLBACK_HASHES = new Set([
+      "983beab1f2fa8b7d",
+      "953e248f2f260613",
+      "dee6a9eff7754133"
+    ]);
     const VS_MODE_INFO = {
       duel: {
         label: "İlk Bilen",
@@ -3230,7 +3241,8 @@
         lastChatMs: 0,
         connectedRef: null,
         connectedCb: null,
-        onDisconnectMode: null
+        onDisconnectMode: null,
+        chatEnabled: false
       }
     };
 
@@ -4732,6 +4744,37 @@
       state.vs.connectedCb = null;
     }
 
+    function hashRoomCodeFallback(input) {
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < input.length; i++) {
+        const ch = input.charCodeAt(i) & 0xff;
+        h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+        h2 = Math.imul(h2 ^ (ch + 17), 0x85ebca6b) >>> 0;
+      }
+      return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+    }
+
+    async function isChatRoomCode(rawCode) {
+      const code = String(rawCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (code.length !== 5) return false;
+      const payload = VS_CHAT_ROOM_SALT + code;
+      try {
+        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+          const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
+          const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+          return VS_CHAT_ROOM_HASHES.has(hex);
+        }
+      } catch {}
+      return VS_CHAT_ROOM_FALLBACK_HASHES.has(hashRoomCodeFallback(payload));
+    }
+
+    function syncVsChatVisibility() {
+      const show = Boolean(state.vs.chatEnabled);
+      $("vs-lobby-chat").classList.toggle("hidden", !show);
+      $("vs-end-chat").classList.toggle("hidden", !show);
+    }
+
     function hasAnyConnectedPlayer(room) {
       if (!room || !room.players) return false;
       return Object.values(room.players).some((p) => p && p.connected !== false);
@@ -4831,7 +4874,7 @@
       }
     }
 
-    function subscribeToRoom(code) {
+    function subscribeToRoom(code, chatAllowed = false) {
       if (state.vs.roomRef) {
         try {
           state.vs.roomRef.off();
@@ -4849,6 +4892,8 @@
       state.vs.lastChatSig = null;
       state.vs.lastChatMs = 0;
       state.vs.onDisconnectMode = null;
+      state.vs.chatEnabled = Boolean(chatAllowed);
+      syncVsChatVisibility();
       flagImg.style.visibility = "";
 
       state.vs.connectedRef = fbDb.ref(".info/connected");
@@ -4905,6 +4950,8 @@
       state.vs.lastChatSig = null;
       state.vs.lastChatMs = 0;
       state.vs.onDisconnectMode = null;
+      state.vs.chatEnabled = false;
+      syncVsChatVisibility();
       flagImg.style.visibility = "";
       $("vs-lobby-chat-input").value = "";
       $("vs-end-chat-input").value = "";
@@ -4963,6 +5010,7 @@
         let createdCode = null;
         for (let attempt = 0; attempt < 5; attempt++) {
           const candidate = generateRoomCode();
+          if (await isChatRoomCode(candidate)) continue;
           const candidateRef = fbDb.ref(`rooms/${candidate}`);
           const res = await candidateRef.transaction((curr) => {
             if (curr !== null) return;
@@ -4998,7 +5046,7 @@
         }
 
         state.vs.isHost = true;
-        subscribeToRoom(createdCode);
+        subscribeToRoom(createdCode, false);
         showScreen("vs-lobby");
       } catch (err) {
         $("vs-menu-error").textContent = (err && err.code === "PERMISSION_DENIED")
@@ -5036,25 +5084,50 @@
       try {
         const snap = await ref.once("value");
         const existing = snap.val();
-        if (!existing) {
-          errEl.textContent = "Bu koda sahip bir oda bulunamadı.";
-          return;
-        }
-        if (existing.status !== "lobby") {
-          errEl.textContent = "Bu odadaki maç çoktan başlamış.";
-          return;
-        }
-        if (existing.hostId !== prof.id && existing.guestId && existing.guestId !== prof.id) {
-          errEl.textContent = "Bu oda şu an dolu (2/2).";
-          return;
+        const isSecretChat = await isChatRoomCode(code);
+        const canAutoCreate = isSecretChat && (!existing || !hasAnyConnectedPlayer(existing));
+        if (!canAutoCreate) {
+          if (!existing) {
+            errEl.textContent = "Bu koda sahip bir oda bulunamadı.";
+            return;
+          }
+          if (existing.status !== "lobby") {
+            errEl.textContent = "Bu odadaki maç çoktan başlamış.";
+            return;
+          }
+          if (existing.hostId !== prof.id && existing.guestId && existing.guestId !== prof.id) {
+            errEl.textContent = "Bu oda şu an dolu (2/2).";
+            return;
+          }
         }
 
         let rejectReason = null;
 
         const res = await ref.transaction((curr) => {
-          if (!curr) {
-            rejectReason = "Bu koda sahip bir oda bulunamadı.";
-            return;
+          if (!curr || (isSecretChat && !hasAnyConnectedPlayer(curr))) {
+            if (!isSecretChat) {
+              rejectReason = "Bu koda sahip bir oda bulunamadı.";
+              return;
+            }
+            return {
+              code,
+              createdAt: firebase.database.ServerValue.TIMESTAMP,
+              lastActivityAt: firebase.database.ServerValue.TIMESTAMP,
+              status: "lobby",
+              hostId: prof.id,
+              guestId: null,
+              settings: { vsMode: "duel", difficulty: "easy", rounds: 10 },
+              players: {
+                [prof.id]: {
+                  name: "Kurucu",
+                  score: 0,
+                  correctCount: 0,
+                  totalTimeMs: 0,
+                  connected: true,
+                  ready: false
+                }
+              }
+            };
           }
           if (curr.status !== "lobby") {
             rejectReason = "Bu odadaki maç çoktan başlamış.";
@@ -5088,7 +5161,7 @@
 
         const room = res.snapshot.val();
         state.vs.isHost = room && room.hostId === prof.id;
-        subscribeToRoom(code);
+        subscribeToRoom(code, isSecretChat);
         showScreen("vs-lobby");
       } catch (err) {
         errEl.textContent = (err && err.code === "PERMISSION_DENIED")
@@ -5454,7 +5527,7 @@
     }
 
     function sendVsChatMessage(inputEl) {
-      if (!state.vs.roomRef || !state.vs.roomData || !inputEl) return;
+      if (!state.vs.chatEnabled || !state.vs.roomRef || !state.vs.roomData || !inputEl) return;
       const text = String(inputEl.value || "").trim().slice(0, 180);
       if (!text) return;
       const now = Date.now();
@@ -5482,6 +5555,8 @@
     });
 
     function renderVsChat(room, forceScroll = false) {
+      syncVsChatVisibility();
+      if (!state.vs.chatEnabled) return;
       const lobbyList = $("vs-lobby-chat-list");
       const endList = $("vs-end-chat-list");
       const chatObj = (room && room.chat) || {};
