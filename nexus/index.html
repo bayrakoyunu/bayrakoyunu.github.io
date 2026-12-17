@@ -996,7 +996,7 @@
       lastPresenceObj = presenceObj && typeof presenceObj === "object" ? presenceObj : {};
       const obj = lastPresenceObj;
       const now = getServerNow();
-      const entries = Object.entries(obj)
+      const rawEntries = Object.entries(obj)
         .filter(([pid, p]) => {
           if (!p || typeof p !== "object") return false;
           if (p.transport === "rest" && p.updatedAt) {
@@ -1010,18 +1010,61 @@
         })
         .sort((a, b) => (Number(b[1].updatedAt) || 0) - (Number(a[1].updatedAt) || 0));
 
+      const groupedMap = new Map();
+      rawEntries.forEach((entry) => {
+        const [pid, p] = entry;
+        const key = (p.deviceId && typeof p.deviceId === "string") ? p.deviceId : pid;
+        if (!groupedMap.has(key)) groupedMap.set(key, []);
+        groupedMap.get(key).push(entry);
+      });
+
+      const groups = [];
+      groupedMap.forEach((tabs, groupKey) => {
+        const [primaryPid, primaryP] = tabs[0];
+        const activeTab = tabs.find(([, p]) => p.status && p.status !== "menu") || tabs[0];
+        const displayStatus = activeTab[1].status || "menu";
+        const roomTab = tabs.find(([, p]) => p.roomCode);
+        const roomCode = roomTab ? roomTab[1].roomCode : null;
+        const allRest = tabs.every(([, p]) => p.transport === "rest");
+        const latestUpdatedAt = Number(primaryP.updatedAt) || 0;
+
+        let targetPid = primaryPid;
+        let chatState = currentAdminChats[primaryPid] && currentAdminChats[primaryPid].status;
+        const chatTab = tabs.find(([id]) => {
+          const st = currentAdminChats[id] && currentAdminChats[id].status;
+          return st === "active" || st === "pending";
+        });
+        if (chatTab) {
+          targetPid = chatTab[0];
+          chatState = currentAdminChats[targetPid].status;
+        }
+
+        groups.push({
+          groupKey,
+          targetPid,
+          devType: primaryP.deviceType,
+          status: displayStatus,
+          roomCode,
+          allRest,
+          updatedAt: latestUpdatedAt,
+          tabCount: tabs.length,
+          chatState
+        });
+      });
+      groups.sort((a, b) => b.updatedAt - a.updatedAt);
+
       let cMenu = 0;
       let cSolo = 0;
       let cVs = 0;
       let cTourn = 0;
-      entries.forEach(([, p]) => {
-        if (p.status === "solo") cSolo++;
-        else if (p.status === "vs") cVs++;
-        else if (p.status === "tournament") cTourn++;
+      groups.forEach((g) => {
+        if (g.status === "solo") cSolo++;
+        else if (g.status === "vs") cVs++;
+        else if (g.status === "tournament") cTourn++;
         else cMenu++;
       });
 
-      $("presence-count-title").textContent = `Anlık Aktif Oyuncular (${entries.length})`;
+      $("presence-count-title").textContent = `Anlık Aktif Oyuncular (${groups.length})`;
       $("presence-breakdown").textContent = `Menü: ${cMenu} · Tekli: ${cSolo} · 1v1: ${cVs}${cTourn > 0 ? ` · Turnuva: ${cTourn}` : ""}`;
 
       if (selectedPresenceId && !obj[selectedPresenceId]) {
@@ -1030,28 +1073,28 @@
       }
 
       const listEl = $("presence-list");
-      if (entries.length === 0) {
+      if (groups.length === 0) {
         listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">Şu an sitede aktif oyuncu yok.</div>`;
         return;
       }
 
       const statusLabels = { menu: "Menü", solo: "Tekli Oyun", vs: "1v1", tournament: "Turnuva" };
-      listEl.innerHTML = entries.map(([pid, p]) => {
-        const devTxt = p.deviceType === "Mobil" ? "📱 Mobil" : "💻 PC";
-        const stTxt = statusLabels[p.status] || "Menü";
-        const roomTag = p.roomCode ? `<span class="admin-room-tag">Oda: ${escapeHtml(p.roomCode)}</span>` : "";
-        const restTag = p.transport === "rest" ? `<span class="admin-room-tag">REST</span>` : "";
-        const ageTxt = formatRelativeAge(Number(p.updatedAt) || 0);
-        const chatState = currentAdminChats[pid] && currentAdminChats[pid].status;
+      listEl.innerHTML = groups.map((g) => {
+        const devTxt = g.devType === "Mobil" ? "📱 Mobil" : "💻 PC";
+        const stTxt = statusLabels[g.status] || "Menü";
+        const tabTag = g.tabCount > 1 ? `<span class="admin-room-tag">${g.tabCount} sekme</span>` : "";
+        const roomTag = g.roomCode ? `<span class="admin-room-tag">Oda: ${escapeHtml(g.roomCode)}</span>` : "";
+        const restTag = g.allRest ? `<span class="admin-room-tag">REST</span>` : "";
+        const ageTxt = formatRelativeAge(g.updatedAt);
         let chatBtnCls = "admin-btn-sm admin-chat-player-btn";
         let chatBtnTxt = "Sohbet İsteği";
-        if (chatState === "active") {
+        if (g.chatState === "active") {
           chatBtnCls = "admin-btn-sm admin-btn-ok admin-chat-player-btn";
           chatBtnTxt = "💬 Sohbeti Aç";
-        } else if (chatState === "pending") {
+        } else if (g.chatState === "pending") {
           chatBtnCls = "admin-btn-sm admin-btn-warn admin-chat-player-btn";
           chatBtnTxt = "Bekleniyor...";
-        } else if (chatState === "declined") {
+        } else if (g.chatState === "declined") {
           chatBtnTxt = "Tekrar İste";
         }
         return `
@@ -1059,13 +1102,13 @@
             <div class="admin-room-main">
               <div class="admin-room-top">
                 <span class="admin-room-code" style="letter-spacing: 0;">${escapeHtml(devTxt)} · ${escapeHtml(stTxt)}</span>
-                ${roomTag}${restTag}
+                ${tabTag}${roomTag}${restTag}
               </div>
-              <div class="admin-room-meta">${escapeHtml(pid)} · ${escapeHtml(ageTxt)}</div>
+              <div class="admin-room-meta">${escapeHtml(g.targetPid)} · ${escapeHtml(ageTxt)}</div>
             </div>
             <div class="admin-room-actions">
-              <button type="button" class="${chatBtnCls}" data-player-id="${escapeHtml(pid)}">${chatBtnTxt}</button>
-              <button type="button" class="admin-btn-sm admin-btn-ok admin-msg-player-btn" data-player-id="${escapeHtml(pid)}">Mesaj</button>
+              <button type="button" class="${chatBtnCls}" data-player-id="${escapeHtml(g.targetPid)}">${chatBtnTxt}</button>
+              <button type="button" class="admin-btn-sm admin-btn-ok admin-msg-player-btn" data-player-id="${escapeHtml(g.targetPid)}">Mesaj</button>
             </div>
           </div>
         `;
