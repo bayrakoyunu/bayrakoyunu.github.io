@@ -48,6 +48,8 @@ let serverTimeOffset = 0;
 const STATS_VISIT_SESSION_KEY = "bayrak_visit_counted_v1";
 const ADMIN_ANN_SEEN_KEY = "bayrak_admin_ann_seen_v1";
 const ADMIN_DIRECT_SEEN_KEY = "bayrak_admin_direct_seen_v1";
+const SITE_DEVICE_ID_KEY = "bayrak_site_device_id_v1";
+let cachedSiteDeviceId = null;
 let onlineEnabled = true;
 let tournamentEnabled = true;
 let presenceInitDone = false;
@@ -178,6 +180,27 @@ function detectSiteDeviceType() {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ? "Mobil" : "PC";
 }
 
+function getSiteDeviceId() {
+  if (cachedSiteDeviceId) return cachedSiteDeviceId;
+  try {
+    const existing = localStorage.getItem(SITE_DEVICE_ID_KEY);
+    if (existing && /^[a-z0-9_]{6,32}$/i.test(existing)) {
+      cachedSiteDeviceId = existing;
+      return cachedSiteDeviceId;
+    }
+  } catch {}
+  let hex = "";
+  for (let i = 0; i < 8; i++) {
+    hex += cryptoRandInt(16).toString(16);
+  }
+  const id = `d_${hex}`;
+  cachedSiteDeviceId = id;
+  try {
+    localStorage.setItem(SITE_DEVICE_ID_KEY, id);
+  } catch {}
+  return id;
+}
+
 function getCurrentPresenceStatus() {
   if (state.mode === "tournament" || String(state.screen || "").startsWith("tourn-")) return "tournament";
   if (state.mode === "vs" || String(state.screen || "").startsWith("vs-")) return "vs";
@@ -205,6 +228,7 @@ function sendRestPresence() {
     body: JSON.stringify({
       status,
       deviceType: detectSiteDeviceType(),
+      deviceId: getSiteDeviceId(),
       roomCode,
       transport: "rest",
       updatedAt: { ".sv": "timestamp" }
@@ -314,6 +338,7 @@ function syncPresenceStatus(force = false) {
       fbDb.ref(`presence/${prof.id}`).update({
         status,
         deviceType: detectSiteDeviceType(),
+        deviceId: getSiteDeviceId(),
         roomCode,
         transport: "ws",
         updatedAt: firebase.database.ServerValue.TIMESTAMP
