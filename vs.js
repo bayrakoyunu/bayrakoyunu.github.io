@@ -45,6 +45,12 @@ let onlineEnabled = true;
 let tournamentEnabled = true;
 let presenceInitDone = false;
 let lastPresenceSig = "";
+let playerAdminChatStatus = null;
+let playerAdminChatInviteId = null;
+let playerAdminChatMinimized = false;
+let playerAdminChatSeenCount = 0;
+let playerAdminChatSelfEnded = false;
+let playerAdminChatBound = false;
 
 function isOnlineEnabled() {
   return onlineEnabled !== false;
@@ -221,18 +227,233 @@ function handleIncomingAdminNotice(payload, storageKey) {
   showAdminToast(payload.text);
 }
 
+function removeAdminChatInviteToast() {
+  const existing = $("admin-chat-invite-toast");
+  if (existing && existing.parentNode) {
+    existing.parentNode.removeChild(existing);
+  }
+}
+
+function showAdminChatInviteToast(chat) {
+  const wrap = $("admin-toast-container");
+  if (!wrap || !chat) return;
+  removeAdminChatInviteToast();
+  const prof = loadProfile();
+  const chatRef = fbDb.ref(`adminChats/${prof.id}`);
+  const toast = document.createElement("div");
+  toast.id = "admin-chat-invite-toast";
+  toast.className = "admin-toast";
+  toast.innerHTML = `
+    <div class="admin-toast-head">
+      <span class="admin-toast-title">💬 Admin Sohbet İsteği</span>
+    </div>
+    <div class="admin-toast-body">Admin seninle sohbet etmek istiyor.</div>
+    <div class="admin-toast-actions">
+      <button type="button" class="admin-toast-btn accept" id="admin-invite-accept-btn">Kabul Et</button>
+      <button type="button" class="admin-toast-btn decline" id="admin-invite-decline-btn">Reddet</button>
+    </div>
+  `;
+  const acceptBtn = toast.querySelector("#admin-invite-accept-btn");
+  const declineBtn = toast.querySelector("#admin-invite-decline-btn");
+  if (acceptBtn) {
+    acceptBtn.addEventListener("click", () => {
+      acceptBtn.disabled = true;
+      if (declineBtn) declineBtn.disabled = true;
+      chatRef.onDisconnect().remove().then(() => {
+        return chatRef.update({
+          status: "active",
+          acceptedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+      }).catch(() => {});
+    });
+  }
+  if (declineBtn) {
+    declineBtn.addEventListener("click", () => {
+      if (acceptBtn) acceptBtn.disabled = true;
+      declineBtn.disabled = true;
+      removeAdminChatInviteToast();
+      chatRef.update({ status: "declined" }).catch(() => {});
+    });
+  }
+  wrap.appendChild(toast);
+}
+
+function bindPlayerAdminChatUI() {
+  if (playerAdminChatBound) return;
+  const widget = $("admin-chat-widget");
+  const head = $("admin-chat-widget-head");
+  const minBtn = $("admin-chat-min-btn");
+  const closeBtn = $("admin-chat-close-btn");
+  const form = $("player-admin-chat-form");
+  const input = $("player-admin-chat-input");
+  const msgsEl = $("player-admin-chat-messages");
+  if (!widget || !head || !minBtn || !closeBtn || !form || !input) return;
+  playerAdminChatBound = true;
+
+  const setMinimized = (next) => {
+    playerAdminChatMinimized = !!next;
+    widget.classList.toggle("minimized", playerAdminChatMinimized);
+    minBtn.textContent = playerAdminChatMinimized ? "+" : "—";
+    minBtn.title = playerAdminChatMinimized ? "Büyüt" : "Küçült";
+    minBtn.setAttribute("aria-label", minBtn.title);
+    if (!playerAdminChatMinimized) {
+      const dot = $("admin-chat-unread-dot");
+      if (dot) dot.classList.add("hidden");
+      if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+      input.focus();
+    }
+  };
+
+  minBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMinimized(!playerAdminChatMinimized);
+  });
+
+  head.addEventListener("click", () => {
+    if (playerAdminChatMinimized) {
+      setMinimized(false);
+    }
+  });
+
+  closeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!fbDb) return;
+    const prof = loadProfile();
+    const ref = fbDb.ref(`adminChats/${prof.id}`);
+    playerAdminChatSelfEnded = true;
+    widget.classList.add("hidden");
+    ref.onDisconnect().cancel().catch(() => {});
+    ref.remove().catch(() => {});
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!fbDb || playerAdminChatStatus !== "active") return;
+    const text = String(input.value || "").trim().slice(0, 240);
+    if (!text) return;
+    const prof = loadProfile();
+    input.value = "";
+    try {
+      await fbDb.ref(`adminChats/${prof.id}/messages`).push({
+        sender: "player",
+        text,
+        ts: firebase.database.ServerValue.TIMESTAMP
+      });
+    } catch {}
+    input.focus();
+  });
+}
+
+function handleAdminChatSnapshot(chat) {
+  const widget = $("admin-chat-widget");
+  const msgsEl = $("player-admin-chat-messages");
+  const dot = $("admin-chat-unread-dot");
+  const input = $("player-admin-chat-input");
+  const minBtn = $("admin-chat-min-btn");
+  if (!fbDb) return;
+  const prof = loadProfile();
+  const chatRef = fbDb.ref(`adminChats/${prof.id}`);
+
+  if (!chat || chat.status === "declined") {
+    removeAdminChatInviteToast();
+    if (playerAdminChatStatus === "active" && !playerAdminChatSelfEnded && !chat) {
+      showAdminToast("Admin sohbeti sonlandırdı.");
+    }
+    playerAdminChatSelfEnded = false;
+    playerAdminChatStatus = null;
+    playerAdminChatInviteId = null;
+    playerAdminChatSeenCount = 0;
+    playerAdminChatMinimized = false;
+    if (widget) {
+      widget.classList.add("hidden");
+      widget.classList.remove("minimized");
+    }
+    if (dot) dot.classList.add("hidden");
+    if (minBtn) minBtn.textContent = "—";
+    chatRef.onDisconnect().cancel().catch(() => {});
+    return;
+  }
+
+  if (chat.status === "pending") {
+    if (widget) widget.classList.add("hidden");
+    if (chat.createdAt && (getServerNow() - Number(chat.createdAt)) > 120000) return;
+    if (playerAdminChatInviteId !== chat.id) {
+      playerAdminChatInviteId = chat.id;
+      showAdminChatInviteToast(chat);
+    }
+    playerAdminChatStatus = "pending";
+    return;
+  }
+
+  if (chat.status === "active") {
+    removeAdminChatInviteToast();
+    const justActivated = playerAdminChatStatus !== "active";
+    if (justActivated) {
+      chatRef.onDisconnect().remove().catch(() => {});
+      playerAdminChatMinimized = false;
+      if (widget) {
+        widget.classList.remove("minimized");
+        widget.classList.remove("hidden");
+      }
+      if (minBtn) {
+        minBtn.textContent = "—";
+        minBtn.title = "Küçült";
+        minBtn.setAttribute("aria-label", "Küçült");
+      }
+      if (dot) dot.classList.add("hidden");
+      if (input && state.screen !== "game" && state.screen !== "vs-game") {
+        setTimeout(() => input.focus(), 40);
+      }
+    }
+    playerAdminChatStatus = "active";
+
+    const rawMsgs = chat.messages && typeof chat.messages === "object"
+      ? Object.entries(chat.messages).map(([k, m]) => ({ key: k, ...(m || {}) }))
+      : [];
+    rawMsgs.sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0) || String(a.key).localeCompare(String(b.key)));
+
+    if (msgsEl) {
+      if (rawMsgs.length === 0) {
+        msgsEl.innerHTML = `<div class="vs-chat-empty">Admin ile sohbet başladı.</div>`;
+      } else {
+        msgsEl.innerHTML = rawMsgs.map((m) => {
+          const cls = m.sender === "player" ? "me" : "other";
+          return `<div class="vs-chat-msg ${cls}">${escapeHtml(m.text || "")}</div>`;
+        }).join("");
+      }
+
+      if (rawMsgs.length > playerAdminChatSeenCount) {
+        const latest = rawMsgs[rawMsgs.length - 1];
+        if (playerAdminChatMinimized && latest && latest.sender === "admin") {
+          if (dot) dot.classList.remove("hidden");
+        } else if (!playerAdminChatMinimized) {
+          msgsEl.scrollTop = msgsEl.scrollHeight;
+        }
+      } else if (justActivated && !playerAdminChatMinimized) {
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+      }
+    }
+    playerAdminChatSeenCount = rawMsgs.length;
+  }
+}
+
 function initLiveClientFeatures() {
   if (presenceInitDone) return;
   if (!initFirebase()) return;
   presenceInitDone = true;
+  bindPlayerAdminChatUI();
   const prof = loadProfile();
   const myPresenceRef = fbDb.ref(`presence/${prof.id}`);
+  const myAdminChatRef = fbDb.ref(`adminChats/${prof.id}`);
 
   fbDb.ref(".info/connected").on("value", (snap) => {
     if (snap.val() !== true) return;
     myPresenceRef.onDisconnect().remove().then(() => {
       syncPresenceStatus(true);
     }).catch(() => {});
+    if (playerAdminChatStatus === "active") {
+      myAdminChatRef.onDisconnect().remove().catch(() => {});
+    }
   });
 
   fbDb.ref("config/tournamentEnabled").on("value", (snap) => {
@@ -248,6 +469,10 @@ function initLiveClientFeatures() {
 
   fbDb.ref(`notifications/${prof.id}`).on("value", (snap) => {
     handleIncomingAdminNotice(snap.val(), ADMIN_DIRECT_SEEN_KEY);
+  });
+
+  myAdminChatRef.on("value", (snap) => {
+    handleAdminChatSnapshot(snap.val());
   });
 }
 

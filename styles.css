@@ -2453,6 +2453,129 @@ body.kbd-open .status-line {
   color: #f0f0ec;
   word-break: break-word;
 }
+.admin-toast-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.admin-toast-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-stage);
+  background-color: #252521;
+  color: var(--text-main);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.admin-toast-btn:hover {
+  background-color: #2e2e29;
+}
+.admin-toast-btn.accept {
+  border-color: rgba(140, 184, 159, 0.45);
+  background-color: rgba(140, 184, 159, 0.18);
+  color: #a4d1b6;
+}
+.admin-toast-btn.accept:hover {
+  background-color: rgba(140, 184, 159, 0.28);
+}
+.admin-toast-btn.decline {
+  border-color: rgba(201, 107, 102, 0.4);
+  background-color: rgba(201, 107, 102, 0.12);
+  color: #f09590;
+}
+.admin-toast-btn.decline:hover {
+  background-color: rgba(201, 107, 102, 0.22);
+}
+
+/* Player live admin chat widget */
+.admin-chat-widget {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 9998;
+  width: min(320px, calc(100vw - 28px));
+  background-color: #191a17;
+  border: 1px solid rgba(140, 184, 159, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  animation: adminToastIn 200ms ease-out;
+}
+.admin-chat-widget.minimized {
+  width: auto;
+}
+.admin-chat-widget.minimized .admin-chat-widget-body {
+  display: none;
+}
+.admin-chat-widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background-color: #20231e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+}
+.admin-chat-widget.minimized .admin-chat-widget-head {
+  border-bottom: none;
+}
+.admin-chat-widget-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #d6ecde;
+}
+.admin-chat-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: #e8b85c;
+  box-shadow: 0 0 0 2px rgba(232, 184, 92, 0.25);
+}
+.admin-chat-widget-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.admin-chat-icon-btn {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-chat-icon-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.admin-chat-icon-btn.danger:hover {
+  background-color: rgba(201, 107, 102, 0.2);
+  color: #f09590;
+}
+.admin-chat-widget-body {
+  padding: 8px 10px 10px;
+}
+.admin-chat-widget-msgs {
+  height: 175px;
+  max-height: 175px;
+  margin-bottom: 8px;
+}
 @keyframes adminToastIn {
   from {
     opacity: 0;
