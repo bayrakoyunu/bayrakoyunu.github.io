@@ -557,7 +557,7 @@ function cleanupLocalVsState() {
   vsScoreboard.classList.add("hidden");
 }
 
-function leaveVsRoom(returnHome = true) {
+function leaveVsRoom(returnHome = true, opts = {}) {
   const ref = state.vs.roomRef;
   const room = state.vs.roomData;
   const isHost = state.vs.isHost;
@@ -588,7 +588,7 @@ function leaveVsRoom(returnHome = true) {
 
   if (returnHome) {
     updateStartBestBadge();
-    showScreen("start");
+    showScreen("start", opts);
   }
 }
 
