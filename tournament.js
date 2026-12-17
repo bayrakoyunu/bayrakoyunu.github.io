@@ -623,9 +623,7 @@ initTournamentWatcher();
 
 (() => {
   const params = new URLSearchParams(location.search);
-  if (params.get("admin") === "1") {
-    location.replace("./admin/");
-  } else if (params.get("turnuva") === "1") {
+  if (params.get("turnuva") === "1") {
     try {
       const savedNick = localStorage.getItem(TOURN_NICK_KEY);
       if (savedNick) $("tourn-nick-input").value = savedNick;
