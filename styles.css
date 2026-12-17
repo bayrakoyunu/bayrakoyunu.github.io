@@ -2922,6 +2922,52 @@ body.kbd-open .status-line {
   background-color: rgba(201, 107, 102, 0.22);
 }
 
+/* Persistent pinned admin notices */
+.admin-pinned-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.admin-pinned-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background-color: rgba(140, 184, 159, 0.11);
+  border: 1px solid rgba(140, 184, 159, 0.38);
+  color: #eef7f1;
+  font-size: 13px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+.admin-pinned-banner.direct {
+  background-color: rgba(232, 184, 92, 0.12);
+  border-color: rgba(232, 184, 92, 0.45);
+  color: #fbf3de;
+}
+.admin-pinned-badge {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background-color: rgba(140, 184, 159, 0.2);
+  color: #b5e0c6;
+  margin-top: 1px;
+}
+.admin-pinned-banner.direct .admin-pinned-badge {
+  background-color: rgba(232, 184, 92, 0.22);
+  color: #f6d586;
+}
+.admin-pinned-text {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Player live admin chat widget */
 .admin-chat-widget {
   position: fixed;
