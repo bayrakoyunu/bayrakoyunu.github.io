@@ -430,6 +430,7 @@ function showScreen(name) {
   tournLobbyScreen.classList.toggle("hidden", name !== "tourn-lobby");
   tournBoardScreen.classList.toggle("hidden", name !== "tourn-board");
   syncKeyboardViewport();
+  if (typeof syncPresenceStatus === "function") syncPresenceStatus();
 }
 
 function renderStatsPanel() {

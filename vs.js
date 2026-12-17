@@ -39,7 +39,12 @@ const VS_MODE_INFO = {
 let fbDb = null;
 let serverTimeOffset = 0;
 const STATS_VISIT_SESSION_KEY = "bayrak_visit_counted_v1";
+const ADMIN_ANN_SEEN_KEY = "bayrak_admin_ann_seen_v1";
+const ADMIN_DIRECT_SEEN_KEY = "bayrak_admin_direct_seen_v1";
 let onlineEnabled = true;
+let tournamentEnabled = true;
+let presenceInitDone = false;
+let lastPresenceSig = "";
 
 function isOnlineEnabled() {
   return onlineEnabled !== false;
@@ -147,6 +152,103 @@ function initFirebase() {
   } catch {
     return false;
   }
+}
+
+function detectSiteDeviceType() {
+  const ua = navigator.userAgent || "";
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ? "Mobil" : "PC";
+}
+
+function getCurrentPresenceStatus() {
+  if (state.mode === "tournament" || String(state.screen || "").startsWith("tourn-")) return "tournament";
+  if (state.mode === "vs" || String(state.screen || "").startsWith("vs-")) return "vs";
+  if (state.screen === "game" || state.screen === "end") return "solo";
+  return "menu";
+}
+
+function syncPresenceStatus(force = false) {
+  if (!fbDb) return;
+  const prof = loadProfile();
+  const status = getCurrentPresenceStatus();
+  const roomCode = state.vs.roomCode || null;
+  const sig = `${status}|${roomCode || ""}`;
+  if (!force && sig === lastPresenceSig) return;
+  lastPresenceSig = sig;
+  try {
+    fbDb.ref(`presence/${prof.id}`).update({
+      status,
+      deviceType: detectSiteDeviceType(),
+      roomCode,
+      updatedAt: firebase.database.ServerValue.TIMESTAMP
+    }).catch(() => {});
+  } catch {}
+}
+
+function showAdminToast(text) {
+  const wrap = $("admin-toast-container");
+  if (!wrap || !text) return;
+  const toast = document.createElement("div");
+  toast.className = "admin-toast";
+  toast.innerHTML = `
+    <div class="admin-toast-head">
+      <span class="admin-toast-title">🔔 Adminden bildirim</span>
+      <button type="button" class="admin-toast-close" aria-label="Kapat">✕</button>
+    </div>
+    <div class="admin-toast-body">${escapeHtml(text)}</div>
+  `;
+  const dismiss = () => {
+    if (toast.dataset.closing === "1") return;
+    toast.dataset.closing = "1";
+    toast.classList.add("out");
+    setTimeout(() => {
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }, 220);
+  };
+  const closeBtn = toast.querySelector(".admin-toast-close");
+  if (closeBtn) closeBtn.addEventListener("click", dismiss);
+  wrap.appendChild(toast);
+  setTimeout(dismiss, 9000);
+}
+
+function handleIncomingAdminNotice(payload, storageKey) {
+  if (!payload || !payload.id || !payload.text) return;
+  if (payload.ts && (getServerNow() - Number(payload.ts)) > 120000) return;
+  const idStr = String(payload.id);
+  try {
+    if (sessionStorage.getItem(storageKey) === idStr) return;
+    sessionStorage.setItem(storageKey, idStr);
+  } catch {}
+  showAdminToast(payload.text);
+}
+
+function initLiveClientFeatures() {
+  if (presenceInitDone) return;
+  if (!initFirebase()) return;
+  presenceInitDone = true;
+  const prof = loadProfile();
+  const myPresenceRef = fbDb.ref(`presence/${prof.id}`);
+
+  fbDb.ref(".info/connected").on("value", (snap) => {
+    if (snap.val() !== true) return;
+    myPresenceRef.onDisconnect().remove().then(() => {
+      syncPresenceStatus(true);
+    }).catch(() => {});
+  });
+
+  fbDb.ref("config/tournamentEnabled").on("value", (snap) => {
+    tournamentEnabled = snap.val() !== false;
+    if (typeof onTournamentEnabledChanged === "function") {
+      onTournamentEnabledChanged(tournamentEnabled);
+    }
+  });
+
+  fbDb.ref("config/announcement").on("value", (snap) => {
+    handleIncomingAdminNotice(snap.val(), ADMIN_ANN_SEEN_KEY);
+  });
+
+  fbDb.ref(`notifications/${prof.id}`).on("value", (snap) => {
+    handleIncomingAdminNotice(snap.val(), ADMIN_DIRECT_SEEN_KEY);
+  });
 }
 
 function getServerNow() {
@@ -1966,8 +2068,11 @@ window.addEventListener("orientationchange", () => {
   }, 200);
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.vs.roomRef && state.vs.roomData) {
-    restoreVsPresenceIfPresent(state.vs.roomData, true);
+  if (document.visibilityState === "visible") {
+    syncPresenceStatus(true);
+    if (state.vs.roomRef && state.vs.roomData) {
+      restoreVsPresenceIfPresent(state.vs.roomData, true);
+    }
   }
 });
 
@@ -1977,6 +2082,7 @@ updateStartBestBadge();
 syncKeyboardViewport();
 trackUsageMetric("visits");
 checkOnlineEnabledOnce();
+initLiveClientFeatures();
 
 const urlRoomCode = new URLSearchParams(location.search).get("oda");
 if (urlRoomCode && /^[A-Za-z0-9]{5}$/.test(urlRoomCode.trim())) {

@@ -290,6 +290,10 @@ async function joinTournament(rawNick) {
     errEl.textContent = "Bağlantı kurulamadı. İnternetini kontrol et.";
     return;
   }
+  if (typeof tournamentEnabled !== "undefined" && tournamentEnabled === false) {
+    errEl.textContent = "Turnuva modu şu an geçici olarak kapalı.";
+    return;
+  }
   try { localStorage.setItem(TOURN_NICK_KEY, nick); } catch {}
   const btn = $("tourn-join-submit-btn");
   btn.disabled = true;
@@ -413,12 +417,23 @@ async function submitTournMiss(skipped = true) {
 }
 
 
+function onTournamentEnabledChanged(enabled) {
+  if (!enabled) {
+    $("open-tourn-btn").classList.add("hidden");
+    if (state.tourn.joined || String(state.screen || "").startsWith("tourn-")) {
+      leaveTournament(true);
+    }
+  } else if (state.tourn.data) {
+    handleTournamentSnapshot(state.tourn.data);
+  }
+}
+
 function handleTournamentSnapshot(tourn) {
   state.tourn.data = tourn;
 
   // 1) Update start-screen live tournament CTA banner
   const openBtn = $("open-tourn-btn");
-  if (tourn) {
+  if (tourn && (typeof tournamentEnabled === "undefined" || tournamentEnabled !== false)) {
     const pCount = tourn.players ? Object.keys(tourn.players).length : 0;
     const statusWord = tourn.status === "lobby"
       ? "Lobi Açık"
