@@ -76,7 +76,7 @@ function attachTournPresence() {
   state.tourn.connectedRef.on("value", state.tourn.connectedCb);
 }
 
-function leaveTournament(returnHome = true) {
+function leaveTournament(returnHome = true, opts = {}) {
   const prof = loadProfile();
   const wasJoined = state.tourn.joined;
   const t = state.tourn.data;
@@ -103,7 +103,7 @@ function leaveTournament(returnHome = true) {
 
   if (returnHome) {
     updateStartBestBadge();
-    showScreen("start");
+    showScreen("start", opts);
   }
 }
 
