@@ -140,6 +140,10 @@
       border-radius: 12px;
       padding: 12px;
     }
+    .admin-kpi-box.total-accent {
+      border-color: rgba(140, 184, 159, 0.34);
+      background-color: rgba(140, 184, 159, 0.06);
+    }
     .admin-kpi-label {
       font-size: 12px;
       color: var(--text-muted);
@@ -157,7 +161,7 @@
       margin-top: 4px;
     }
     .admin-table-wrap {
-      max-height: 220px;
+      max-height: 320px;
       overflow-y: auto;
       border: 1px solid var(--border-card);
       border-radius: 12px;
@@ -379,6 +383,33 @@
       gap: 6px;
       align-items: center;
     }
+    .admin-tabs {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-stage);
+      margin-bottom: 14px;
+    }
+    .admin-tab-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .admin-tab-btn.active {
+      background-color: #262621;
+      color: #ffffff;
+    }
     @media (max-width: 560px) {
       .admin-kpi-grid {
         grid-template-columns: 1fr;
@@ -426,6 +457,12 @@
     <div id="admin-dashboard" class="hidden">
       <div class="admin-error-banner hidden" id="admin-db-error"></div>
 
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab-btn active" data-admin-tab="site">Site Yönetimi</button>
+        <button type="button" class="admin-tab-btn" data-admin-tab="stats">İstatistikler</button>
+      </div>
+
+      <div id="admin-tab-site" data-admin-tab-panel="site">
       <section class="admin-section">
         <div class="admin-sec-head">
           <span class="admin-sec-title">Acil Şalterler (Online &amp; Turnuva)</span>
@@ -487,45 +524,6 @@
 
       <section class="admin-section">
         <div class="admin-sec-head">
-          <span class="admin-sec-title">Günlük Sayaçlar (TR Saati)</span>
-          <span style="font-size: 12px; color: var(--text-dim);" id="stats-today-label">—</span>
-        </div>
-        <div class="admin-kpi-grid">
-          <div class="admin-kpi-box">
-            <div class="admin-kpi-label">Bugün Ziyaret</div>
-            <div class="admin-kpi-val" id="kpi-visits-today">0</div>
-            <div class="admin-kpi-sub" id="kpi-visits-total">Toplam: 0</div>
-          </div>
-          <div class="admin-kpi-box">
-            <div class="admin-kpi-label">Bugün Tekli Oyun</div>
-            <div class="admin-kpi-val" id="kpi-solo-today">0</div>
-            <div class="admin-kpi-sub" id="kpi-solo-total">Toplam: 0</div>
-          </div>
-          <div class="admin-kpi-box">
-            <div class="admin-kpi-label">Bugün 1v1 Maç</div>
-            <div class="admin-kpi-val" id="kpi-vs-today">0</div>
-            <div class="admin-kpi-sub" id="kpi-vs-total">Toplam: 0</div>
-          </div>
-        </div>
-        <div class="admin-table-wrap">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>Tarih</th>
-                <th>Ziyaret</th>
-                <th>Tekli</th>
-                <th>1v1</th>
-              </tr>
-            </thead>
-            <tbody id="stats-daily-tbody">
-              <tr><td colspan="4" style="text-align: center; color: var(--text-dim);">Henüz kayıt yok.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="admin-section">
-        <div class="admin-sec-head">
           <span class="admin-sec-title" id="rooms-count-title">Aktif Odalar (0)</span>
           <div class="admin-room-actions">
             <button type="button" class="admin-btn-sm" id="sweep-empty-rooms-btn" disabled>Boş Odaları Sil</button>
@@ -546,6 +544,75 @@
           <div class="empty-state" style="padding: 16px;">Kayıtlı cihaz yok.</div>
         </div>
       </section>
+      </div>
+
+      <div id="admin-tab-stats" data-admin-tab-panel="stats" class="hidden">
+        <section class="admin-section">
+          <div class="admin-sec-head">
+            <span class="admin-sec-title">Tüm Zamanlar (Toplam)</span>
+            <span style="font-size: 12px; color: var(--text-dim);" id="stats-total-days-label">0 gün kayıtlı</span>
+          </div>
+          <div class="admin-kpi-grid" style="margin-bottom: 0;">
+            <div class="admin-kpi-box total-accent">
+              <div class="admin-kpi-label">Toplam Ziyaret</div>
+              <div class="admin-kpi-val" id="kpi-total-visits">0</div>
+              <div class="admin-kpi-sub" id="kpi-7d-visits">Son 7 gün: 0</div>
+            </div>
+            <div class="admin-kpi-box total-accent">
+              <div class="admin-kpi-label">Toplam Tekli Oyun</div>
+              <div class="admin-kpi-val" id="kpi-total-solo">0</div>
+              <div class="admin-kpi-sub" id="kpi-7d-solo">Son 7 gün: 0</div>
+            </div>
+            <div class="admin-kpi-box total-accent">
+              <div class="admin-kpi-label">Toplam 1v1 Maç</div>
+              <div class="admin-kpi-val" id="kpi-total-vs">0</div>
+              <div class="admin-kpi-sub" id="kpi-7d-vs">Son 7 gün: 0</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-section">
+          <div class="admin-sec-head">
+            <span class="admin-sec-title">Bugün (TR Saati)</span>
+            <span style="font-size: 12px; color: var(--text-dim);" id="stats-today-label">—</span>
+          </div>
+          <div class="admin-kpi-grid" style="margin-bottom: 0;">
+            <div class="admin-kpi-box">
+              <div class="admin-kpi-label">Bugün Ziyaret</div>
+              <div class="admin-kpi-val" id="kpi-visits-today">0</div>
+            </div>
+            <div class="admin-kpi-box">
+              <div class="admin-kpi-label">Bugün Tekli Oyun</div>
+              <div class="admin-kpi-val" id="kpi-solo-today">0</div>
+            </div>
+            <div class="admin-kpi-box">
+              <div class="admin-kpi-label">Bugün 1v1 Maç</div>
+              <div class="admin-kpi-val" id="kpi-vs-today">0</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-section">
+          <div class="admin-sec-head">
+            <span class="admin-sec-title">Günlük Döküm (Son 30 Gün)</span>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Tarih</th>
+                  <th>Ziyaret</th>
+                  <th>Tekli</th>
+                  <th>1v1</th>
+                </tr>
+              </thead>
+              <tbody id="stats-daily-tbody">
+                <tr><td colspan="4" style="text-align: center; color: var(--text-dim);">Henüz kayıt yok.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
 
     </div>
   </main>
@@ -602,16 +669,17 @@
         .replace(/"/g, "&quot;");
     }
 
-    function getTurkeyDateKey() {
+    function getTurkeyDateKey(ts) {
+      const targetTs = ts == null ? Date.now() : ts;
       try {
         return new Intl.DateTimeFormat("en-CA", {
           timeZone: "Europe/Istanbul",
           year: "numeric",
           month: "2-digit",
           day: "2-digit"
-        }).format(new Date());
+        }).format(new Date(targetTs));
       } catch {
-        return new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        return new Date(targetTs + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
       }
     }
 
@@ -927,22 +995,51 @@
       }
     }
 
+    function formatCount(val) {
+      return (Number(val) || 0).toLocaleString("tr-TR");
+    }
+
     function renderStats(stats) {
-      const todayKey = getTurkeyDateKey();
+      const now = Date.now();
+      const todayKey = getTurkeyDateKey(now);
       $("stats-today-label").textContent = todayKey;
       const daily = (stats && stats.daily) || {};
       const total = (stats && stats.total) || {};
       const todayObj = daily[todayKey] || {};
 
-      $("kpi-visits-today").textContent = Number(todayObj.visits || 0);
-      $("kpi-solo-today").textContent = Number(todayObj.solo || 0);
-      $("kpi-vs-today").textContent = Number(todayObj.vs || 0);
+      $("kpi-visits-today").textContent = formatCount(todayObj.visits);
+      $("kpi-solo-today").textContent = formatCount(todayObj.solo);
+      $("kpi-vs-today").textContent = formatCount(todayObj.vs);
 
-      $("kpi-visits-total").textContent = `Toplam: ${Number(total.visits || 0)}`;
-      $("kpi-solo-total").textContent = `Toplam: ${Number(total.solo || 0)}`;
-      $("kpi-vs-total").textContent = `Toplam: ${Number(total.vs || 0)}`;
+      const allDays = Object.keys(daily).sort().reverse();
+      $("stats-total-days-label").textContent = `${allDays.length} gün kayıtlı`;
 
-      const days = Object.keys(daily).sort().reverse().slice(0, 14);
+      const dailySum = { visits: 0, solo: 0, vs: 0 };
+      allDays.forEach((day) => {
+        const d = daily[day] || {};
+        dailySum.visits += Number(d.visits) || 0;
+        dailySum.solo += Number(d.solo) || 0;
+        dailySum.vs += Number(d.vs) || 0;
+      });
+
+      const weekSum = { visits: 0, solo: 0, vs: 0 };
+      for (let i = 0; i < 7; i++) {
+        const dayKey = getTurkeyDateKey(now - i * 86400000);
+        const d = daily[dayKey] || {};
+        weekSum.visits += Number(d.visits) || 0;
+        weekSum.solo += Number(d.solo) || 0;
+        weekSum.vs += Number(d.vs) || 0;
+      }
+
+      $("kpi-total-visits").textContent = formatCount(total.visits != null ? total.visits : dailySum.visits);
+      $("kpi-total-solo").textContent = formatCount(total.solo != null ? total.solo : dailySum.solo);
+      $("kpi-total-vs").textContent = formatCount(total.vs != null ? total.vs : dailySum.vs);
+
+      $("kpi-7d-visits").textContent = `Son 7 gün: ${formatCount(weekSum.visits)}`;
+      $("kpi-7d-solo").textContent = `Son 7 gün: ${formatCount(weekSum.solo)}`;
+      $("kpi-7d-vs").textContent = `Son 7 gün: ${formatCount(weekSum.vs)}`;
+
+      const days = allDays.slice(0, 30);
       const tbody = $("stats-daily-tbody");
       if (days.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-dim);">Henüz kayıt yok.</td></tr>`;
@@ -953,9 +1050,9 @@
         return `
           <tr>
             <td>${escapeHtml(day)}</td>
-            <td>${Number(d.visits || 0)}</td>
-            <td>${Number(d.solo || 0)}</td>
-            <td>${Number(d.vs || 0)}</td>
+            <td>${formatCount(d.visits)}</td>
+            <td>${formatCount(d.solo)}</td>
+            <td>${formatCount(d.vs)}</td>
           </tr>
         `;
       }).join("");
@@ -1381,6 +1478,18 @@
       }
       resetClearAllConfirm();
       fbDb.ref("rooms").remove().catch(showDbError);
+    });
+
+    document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.adminTab;
+        document.querySelectorAll("[data-admin-tab]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.adminTab === tab);
+        });
+        document.querySelectorAll("[data-admin-tab-panel]").forEach((panel) => {
+          panel.classList.toggle("hidden", panel.dataset.adminTabPanel !== tab);
+        });
+      });
     });
   </script>
 </body>
