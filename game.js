@@ -604,6 +604,10 @@ document.querySelectorAll(".stats-tab").forEach((btn) => {
 
 $("open-vs-btn").addEventListener("click", () => {
   $("vs-menu-error").textContent = "";
+  if (typeof checkOnlineEnabledOnce === "function") checkOnlineEnabledOnce();
+  if (typeof isOnlineEnabled === "function" && !isOnlineEnabled()) {
+    $("vs-menu-error").textContent = "1v1 modu şu an geçici olarak kapalı.";
+  }
   showScreen("vs-menu");
 });
 $("vs-menu-back-btn").addEventListener("click", goToMenu);
@@ -693,6 +697,7 @@ function startGame() {
   state.results = new Array(state.deck.length).fill(null);
   syncChoiceTheme();
   showScreen("game");
+  if (typeof trackUsageMetric === "function") trackUsageMetric("solo");
   loadRound();
 }
 
@@ -709,6 +714,7 @@ function startPracticeMistakes() {
   state.results = new Array(state.deck.length).fill(null);
   syncChoiceTheme();
   showScreen("game");
+  if (typeof trackUsageMetric === "function") trackUsageMetric("solo");
   loadRound();
 }
 
